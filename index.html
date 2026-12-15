@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Astronaut</title>
+<meta name="claude:search" content="A first-person 3D astronaut game for browsers and phones with real NASA 3D models: choose from 13 spacecraft (Space Shuttle, Saturn V, Gemini, Mercury, Apollo Lunar Module, Apollo-Soyuz, Agena, Skylab, Cassini, Dawn, Stardust, Deep Space 1 or the original Astra) and five real spacesuits (EMU, Shuttle EVA, ACES, Gemini, Mercury), with Perseverance and Viking on Mars and an Apollo lander on the Moon. Fly one shared starship across four galaxies (Milky Way, Andromeda, Whirlpool, Sombrero) and land on every planet, from Mercury, Venus, Saturn, Uranus, Neptune and Pluto to alien jungle, lava, ice and crystal worlds. Float outside through the airlock, fall into black holes that throw you into another galaxy, and fire laser bolts that ricochet up to 100 times. Pick your suit, helmet and backpack in the wardrobe and paint and furnish your ship. Play with a friend by sharing a four-letter game code: crew one ship, strand them on a planet, or push them into a black hole. Touch joystick or keyboard and mouse.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('pre');if(matchMedia('(pointer: coarse)').matches)document.documentElement.classList.add('touch')</script>
+<style>
+:root{color-scheme:dark;--ink:#11141b;--mut:#4a5263;--paper:rgba(244,245,248,.92);--acc:#ff5a1f;--st:env(safe-area-inset-top);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#04060b;color:#fff;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2{font-family:"Chakra Petch",system-ui,sans-serif}
+button{font:600 15px/1 system-ui,-apple-system,sans-serif;cursor:pointer;border:0;border-radius:14px;min-height:44px;min-width:44px;padding:0 16px;background:var(--paper);color:var(--ink);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hud{position:fixed;pointer-events:none;z-index:2}
+.hud button{pointer-events:auto}
+#info{top:calc(10px + var(--st));left:calc(10px + var(--sl));background:var(--paper);color:var(--ink);border-radius:16px;padding:9px 14px;max-width:min(350px,58vw)}
+#loc{font:700 20px/1.1 "Chakra Petch",system-ui,sans-serif;display:block}
+#grav{font-size:14px;font-weight:600;display:block;margin-top:3px}
+#wt{font-size:13px;color:var(--mut);display:block;line-height:1.3}
+#tr{top:calc(10px + var(--st));right:calc(10px + var(--sr));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#nav{background:var(--acc);color:#fff}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}
+#prompt{left:50%;top:calc(50% + 30px);transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .2s}
+#prompt.on{opacity:1}
+#toast{left:50%;bottom:calc(120px + var(--sb));transform:translateX(-50%);background:rgba(17,20,27,.84);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;text-align:center;width:max-content;max-width:min(88vw,460px);opacity:0;transition:opacity .35s}
+#toast.on{opacity:1}
+#keys{left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));background:rgba(17,20,27,.7);border-radius:12px;padding:8px 12px;font-size:13px;color:#dfe3ea}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3;display:grid;place-items:center;transition:opacity 1.2s ease}
+#fadeTxt{font:700 clamp(26px,5vw,42px)/1.1 "Chakra Petch",system-ui,sans-serif;color:#fff;text-align:center;padding:0 20px}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);pointer-events:none;z-index:2;display:none}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.85)}
+#pad{right:calc(14px + var(--sr));bottom:calc(18px + var(--sb));display:none;grid-template-columns:auto auto auto;grid-template-areas:'light use wpn' 'fire down jump';gap:12px;align-items:end;justify-items:center}
+.touch #pad{display:grid}
+.touch #keys{display:none}
+#pad button{width:74px;height:74px;border-radius:50%;padding:0;background:rgba(244,245,248,.85)}
+#pad #bJump{background:var(--acc);color:#fff;width:84px;height:84px;grid-area:jump}#bDown{grid-area:down}#bUse{grid-area:use}#pad #bLight{grid-area:light;width:56px;height:56px;font-size:13px}#pad #bFire{grid-area:fire;width:84px;height:84px;background:#e8364a;color:#fff}#pad #bFire.off{visibility:hidden}
+#bUse,#bDown{visibility:hidden}
+#bUse.on,#bDown.on{visibility:visible}
+#lhint{left:calc(16px + var(--sl));bottom:calc(24px + var(--sb));color:rgba(255,255,255,.75);font-size:13px;display:none;max-width:40vw}
+.touch #lhint{display:block}
+#menu,#start{position:fixed;inset:0;z-index:4}
+#menu{background:rgba(4,6,11,.55);display:grid;place-items:center;padding:16px}
+#menu[hidden],#start[hidden]{display:none}
+.panel{background:#f4f5f8;color:var(--ink);border-radius:22px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px;-webkit-user-select:none}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph h2{margin:0;font-size:30px;line-height:1.05}
+#mx{background:#e3e6ec}
+.sub{margin:6px 0 8px;color:var(--mut);font-size:15px}
+.dest{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;align-items:center;text-align:left;width:100%;padding:12px 14px;border-radius:16px;background:#fff;margin-top:8px;font-weight:400;line-height:1.35;box-shadow:0 1px 0 #dde1e8}
+.dest:hover{background:#fff4ee}
+.dest[disabled]{opacity:.55;cursor:default}
+.dot{width:48px;height:48px;border-radius:50%;box-shadow:inset -9px -7px 14px rgba(0,0,0,.38),inset 4px 4px 8px rgba(255,255,255,.25)}
+.dn{display:flex;justify-content:space-between;gap:8px;font:700 18px/1.2 "Chakra Petch",system-ui,sans-serif}
+.dn small{font:600 13px/1.4 system-ui,sans-serif;color:var(--acc)}
+.dg,.dd,.bar{display:block}
+.dg{font-size:14px;font-weight:600;margin-top:2px}
+.dd{font-size:14px;color:var(--mut)}
+.bar{height:6px;background:#e3e6ec;border-radius:3px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+#start{display:flex;align-items:flex-end;background:linear-gradient(180deg,rgba(4,6,11,0) 25%,rgba(4,6,11,.88) 100%);padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(26px + var(--sb)) calc(22px + var(--sl))}
+.card{max-width:580px}
+#start h1{font-size:clamp(46px,9vw,80px);line-height:1;margin:0 0 10px}
+#start p{font-size:17px;margin:0 0 14px;max-width:60ch;color:#e6e9ef}
+.how{margin:0 0 18px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.how li{background:rgba(244,245,248,.15);border-radius:10px;padding:6px 10px;font-size:14px}
+.mob{display:none}.touch .mob{display:flex}.touch .desk{display:none}
+#go,#host{font-size:17px;min-height:52px;padding:0 24px;border-radius:16px}
+@media (max-height:480px){#start p{font-size:15px;margin-bottom:8px}#start h1{font-size:44px}.how{margin-bottom:10px}#toast{top:calc(12px + var(--st));bottom:auto;max-width:min(42vw,420px);font-size:14px}}
+@media (max-width:560px){#info{top:calc(64px + var(--st))}}
+.pre .hud,.pre #joy{visibility:hidden!important}.pre #pad{display:none!important}
+#visor{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse 80% 74% at 50% 48%,transparent 60%,rgba(10,14,22,.5) 80%,rgba(4,6,10,.96) 100%),linear-gradient(155deg,rgba(255,255,255,.09),transparent 38%)}
+#visor.on{opacity:1}
+#samp{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--acc)}
+#samp svg{width:16px;height:16px;flex:none;transition:transform .15s linear}
+#fuel{left:50%;bottom:calc(22px + var(--sb));transform:translateX(-50%);width:150px;background:rgba(17,20,27,.7);border-radius:10px;padding:5px 8px;font-size:13px;color:#fff;text-align:center;display:none}
+#fuel.on{display:block}#fuel i{display:block;height:6px;border-radius:3px;background:var(--acc);margin-top:3px}
+#tr>*{pointer-events:auto}
+claude-share,claude-people{--claude-height:44px;--claude-radius:14px;--claude-background:rgba(244,245,248,.92);--claude-color:#11141b}
+#crew{top:calc(64px + var(--st));right:calc(10px + var(--sr));background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 12px;width:min(270px,70vw);font-size:14px;pointer-events:auto}
+#crew[hidden]{display:none}
+html.gp :focus{outline:3px solid #ffb020;outline-offset:2px}
+#crewL{max-height:420px;flex:1 1 auto;min-height:56px;overflow-y:auto;overscroll-behavior:contain}
+#crew{display:flex;flex-direction:column;max-height:calc(100vh - 250px - var(--st) - var(--sb))}
+.touch #crew{max-height:calc(100vh - 310px - var(--st) - var(--sb))}
+@media (max-width:560px){#crew{max-height:calc(100vh - 420px)}}
+#crewH{font:700 17px/1.2 "Chakra Petch",system-ui,sans-serif;margin-bottom:4px}
+.cr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.cr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr small{color:var(--mut);font-size:13px}
+#crew button{background:#e3e6ec;min-height:44px}
+#crew #wave{background:var(--acc);color:#fff;width:100%;margin-top:6px}
+.leaveB{width:100%;margin-top:6px;background:#e3e6ec;color:#b3261e;font-weight:700}
+.leaveB.sure{background:#b3261e;color:#fff}
+.leaveTop{background:#fff;color:#b3261e;font-weight:700}.leaveTop.sure{background:#b3261e;color:#fff}
+.cr .kick{background:#fde7e5;color:#b3261e;min-height:36px;padding:0 10px;font-weight:700}.cr .kick.sure{background:#b3261e;color:#fff}
+.cr .ld{color:#c77700;font-weight:700}
+.cs{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px;flex-wrap:wrap}
+.cs input{font:16px system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:0;background:rgba(244,245,248,.95);color:#11141b;width:210px;-webkit-user-select:text;user-select:text}
+.cs input:focus-visible{outline:3px solid var(--acc)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #dde1e8;font-weight:600}
+.opt button{background:#e3e6ec}
+@media (max-width:560px){#crew{top:calc(170px + var(--st))}}
+@media (prefers-reduced-motion:reduce){#toast,#prompt,#fade{transition:none}}
+
+[hidden]{display:none!important}
+#tod{font-size:13px;color:var(--mut);display:block;margin-top:2px;font-weight:600}
+#tod:empty{display:none}
+#codeBox{background:#11141b;color:#fff;letter-spacing:.04em}
+#codeBox b{font:700 17px/1 "Chakra Petch",system-ui,sans-serif;color:#ffb38f;letter-spacing:.12em;margin-left:4px}
+#cross.hit{background:#ff4040;transform:scale(2.2);box-shadow:0 0 0 1.5px #fff}
+#hp{left:50%;bottom:calc(74px + var(--sb));transform:translateX(-50%);width:150px;background:rgba(17,20,27,.7);border-radius:10px;padding:5px 8px;font-size:13px;color:#fff;text-align:center;display:none}
+#hp.on{display:block}#hp i{display:block;height:6px;border-radius:3px;background:#3ccf6e;margin-top:3px;transition:width .2s}
+.touch #flight{top:auto;bottom:calc(12px + var(--sb));padding:6px 12px}.touch #flight b{font-size:19px}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,0,20,.55) 85%,rgba(120,0,10,.9))}
+#ko{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;opacity:0;transition:opacity .3s;text-align:center}
+#ko.on{opacity:1}#ko h2{font-size:clamp(34px,7vw,58px);margin:0;text-shadow:0 2px 12px #000}#ko p{margin:6px 0 0;font-size:17px;text-shadow:0 1px 6px #000}
+#uw{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s;background:linear-gradient(180deg,rgba(20,110,140,.35),rgba(4,30,50,.7))}
+#uw.on{opacity:1}
+#labels{inset:0}
+.plab{position:absolute;left:0;top:0;margin:-9px 0 0 14px;font:600 12px/1.2 system-ui,sans-serif;color:#e6f1ff;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}
+.plab::before{content:"";position:absolute;left:-14px;top:3px;width:8px;height:8px;border:1.5px solid #9fd3ff;border-radius:50%}
+#flight{left:50%;top:calc(12px + var(--st));transform:translateX(-50%);background:rgba(17,20,27,.78);border-radius:14px;padding:8px 14px;text-align:center;font-size:14px;color:#dfe8f5;max-width:min(92vw,520px)}
+#flight b{display:block;font:700 22px/1.1 "Chakra Petch",system-ui,sans-serif;color:#fff}
+#flight span{display:block}
+#fNear{color:#ffb38f;font-weight:600}
+.touch #flight .desk{display:none}
+.mp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}
+.mp #go{background:var(--acc);color:#fff}
+#host{background:#11141b;color:#fff;border:2px solid rgba(255,255,255,.35)}
+.jn{display:flex;gap:6px}
+#codeIn{font:700 18px/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;width:104px;padding:0 12px;min-height:44px;border-radius:12px;border:0;background:rgba(244,245,248,.95);color:#11141b;-webkit-user-select:text;user-select:text}
+#codeIn:focus-visible{outline:3px solid var(--acc)}
+#mpMsg{min-height:1.4em;font-size:15px;color:#ffcfb8;margin:0 0 10px}
+#mpMsg:empty{min-height:0;margin:0}
+.flyb{display:block;width:100%;text-align:left;background:var(--acc);color:#fff;padding:12px 16px;border-radius:16px;margin-top:10px;font:700 19px/1.2 "Chakra Petch",system-ui,sans-serif}
+.flyb small{display:block;font:500 14px/1.3 system-ui,sans-serif;opacity:.9;margin-top:2px}
+.tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.tb button{background:#e3e6ec;padding:0 12px}
+@media (max-height:480px){.mp{margin-bottom:4px}#start .how{display:none}}
+.side{position:fixed;inset:0;z-index:4;display:flex;align-items:stretch;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));pointer-events:none}
+.side[hidden]{display:none}
+.side .panel{pointer-events:auto;width:min(400px,100%);max-height:none;height:100%;overscroll-behavior:contain}
+@media (max-aspect-ratio:1/1){.side{align-items:flex-end}.side .panel{width:100%;height:auto;max-height:none;overflow:visible;padding:14px}.side .sub{display:none}.side .ph h2{font-size:24px}.side .lbl{margin:9px 0 6px}.side .swb{width:32px;height:32px}.side .sw{gap:6px}.side .seg{gap:5px}.side .seg button{min-height:34px;padding:0 10px;font-size:14px}}
+.lbl{font:700 14px/1.2 system-ui,sans-serif;margin:14px 0 8px;color:var(--ink)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.swb{width:40px;height:40px;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9ced8}
+.swb[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{background:#e3e6ec;padding:0 12px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#gals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.gb{display:block;text-align:left;padding:10px 12px;background:#11141b;color:#fff;border-radius:14px;line-height:1.25}
+.gb b{display:block;font:700 16px/1.2 "Chakra Petch",system-ui,sans-serif}.gb small{display:block;font-size:13px;opacity:.75;margin-top:2px}
+.gb[disabled]{opacity:.5;cursor:default}
+#mStat{margin:8px 0 0;font-size:15px;font-weight:600}
+.row2{display:flex;gap:8px;margin-top:12px}.row2 button{flex:1;background:#e3e6ec}
+#call{background:#11141b}
+#call[disabled]{opacity:.6;cursor:default}
+#shipAt{font-size:13px;color:var(--mut);display:block;margin-top:2px;font-weight:600}#shipAt:empty{display:none}
+.plab.bh::before{border-color:#ff9a5a}.plab.bh{color:#ffd0b0}.plab.sh::before{border-color:#7dff9a}
+#fade.warp{background:radial-gradient(circle at 50% 50%,#fff 0,#b8d8ff 6%,#3a2a8a 30%,#000 70%);transition:opacity 1.4s ease}
+.pnl #info,.pnl #crew,.pnl #pad,.pnl #keys,.pnl #lhint,.pnl #prompt,.pnl #toast,.pnl #fuel,.pnl #hp{visibility:hidden!important}
+.stl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.stb{display:block;text-align:left;padding:8px 10px;background:#e3e6ec;border-radius:12px;line-height:1.2;min-height:0}
+.stb b{display:block;font:700 14px/1.2 system-ui,sans-serif}.stb small{display:block;font-size:12px;color:var(--mut);margin-top:2px;font-weight:500}
+.stb[aria-pressed=true]{background:var(--acc);color:#fff}.stb[aria-pressed=true] small{color:#ffe6da}
+.cred{font-size:12px;color:var(--mut);margin:14px 0 0;line-height:1.4}
+@media (max-aspect-ratio:1/1){.stl{grid-template-columns:repeat(3,1fr)}.stb small{display:none}.stb{padding:6px 8px}.stb b{font-size:12px}}
+summary.lbl{cursor:pointer;list-style-position:inside}
+#wpick{position:fixed;inset:0;z-index:4;background:rgba(4,6,11,.55);display:grid;place-items:center;padding:16px}#wpick[hidden]{display:none}
+#wpL{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:6px}
+.wpb{display:block;text-align:left;padding:10px 12px;border-radius:14px;background:#fff;line-height:1.25;min-height:0;box-shadow:0 1px 0 #dde1e8;position:relative}
+.wpb b{display:block;font:700 15px/1.2 "Chakra Petch",system-ui,sans-serif;padding-right:22px}.wpb small{display:block;font-size:13px;color:var(--mut);margin-top:3px;font-weight:500}
+.wpb .wk{position:absolute;right:10px;top:9px;font:700 13px/1 system-ui;color:var(--mut)}.wpb[aria-pressed=true]{background:var(--acc);color:#fff}.wpb[aria-pressed=true] small,.wpb[aria-pressed=true] .wk{color:#ffe6da}
+#wpnC{position:fixed;right:calc(12px + var(--sr));bottom:calc(96px + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:rgba(17,20,27,.72);color:#fff;border-radius:14px;padding:7px 12px;min-height:0;text-align:right}
+#wpnC span{font-size:11px;opacity:.7;font-weight:600}#wpnC b{font:700 15px/1.1 "Chakra Petch",system-ui,sans-serif}#wpnC small{font-size:11px;opacity:.6;font-weight:500}
+.touch #wpnC{display:none}.pre #wpnC{display:none}
+#bWpn{grid-area:wpn;width:56px!important;height:56px!important;font:700 22px/1 "Chakra Petch",system-ui,sans-serif}
+#fxv{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s}
+#fxv.frost{opacity:1;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 45%,rgba(190,235,255,.55) 78%,rgba(230,250,255,.92) 100%);backdrop-filter:saturate(.4)}
+#fxv.bubble{opacity:1;background:radial-gradient(circle at 50% 50%,transparent 58%,rgba(255,170,230,.22) 70%,rgba(140,220,255,.35) 80%,rgba(255,255,255,.6) 88%,transparent 92%)}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D view of the game"></canvas>
+<div id="info" class="hud"><span id="loc">In space</span><span id="grav">Zero gravity</span><span id="wt">Weightless: push off and drift</span><span id="tod"></span><span id="shipAt"></span><span id="samp"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 13-6-3-6 3z" fill="currentColor"/></svg><span id="sampT"></span></span></div>
+<div id="tr" class="hud"><claude-people></claude-people><claude-share></claude-share><button id="codeBox" hidden aria-label="Game code, tap to copy">Code<b id="codeV"></b></button><button id="crewBtn" hidden aria-expanded="false">Crew</button><button id="leaveTop" class="leaveTop" hidden>Leave</button><button id="snd" aria-pressed="true">Sound on</button><button id="nav">Navigate</button></div>
+<div id="crew" class="hud" hidden><div id="crewH">Crew</div><div id="crewL"></div><button id="wave">Wave</button><button id="leave" class="leaveB">Leave game</button></div>
+<div id="labels" class="hud" hidden></div>
+<div id="flight" class="hud" hidden><b id="fSpd">0 m/s</b><span id="fNear"></span><span class="desk">Mouse steers · W/S thrust · A/D roll · hold Shift for super speed · E leave seat</span></div>
+<div id="fuel" class="hud">Jetpack<i id="fuelB"></i></div>
+<div id="hp" class="hud">Health<i id="hpB"></i></div>
+<button id="wpnC" class="hud" aria-label="Choose weapon"><span>Weapon</span><b id="wpnN">Ricochet blaster</b><small class="desk">1–9 · wheel · R</small></button>
+<div id="fxv"></div>
+<div id="visor"></div><div id="uw"></div><div id="hurt"></div>
+<div id="ko"><div><h2>Knocked out</h2><p id="koTxt"></p><p>Respawning in the ship…</p></div></div>
+<div id="cross" class="hud"></div>
+<div id="prompt" class="hud"></div>
+<div id="toast" class="hud" role="status"></div>
+<div id="keys" class="hud">WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–9 weapons</div>
+<div id="lhint" class="hud">Left thumb moves · right thumb looks</div>
+<div id="pad" class="hud"><button id="bWpn" aria-label="Choose weapon">1</button><button id="bLight" aria-label="Helmet light">Light</button><button id="bUse">Use</button><button id="bFire">Fire</button><button id="bDown">Down</button><button id="bJump">Up</button></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="fade"><div id="fadeTxt"></div></div>
+<div id="menu" hidden><div class="panel" role="dialog" aria-labelledby="mh"><div class="ph"><h2 id="mh">Navigation</h2><button id="mx">Close</button></div>
+<p id="mStat"></p>
+<button id="fly" class="flyb">Take the controls<small>Fly the ship yourself through space</small></button>
+<button id="call" class="flyb" hidden>Call the ship<small>It flies to you on autopilot</small></button>
+<button id="leaveM" class="leaveB" hidden>Leave this game</button>
+<button id="scoutB" class="flyb" hidden>Launch your scout<small>Your own one-seat ship. Fly anywhere in this galaxy on your own</small></button>
+<div class="row2" hidden><button id="wardB">Wardrobe</button><button id="shipB">Customise ship</button></div>
+<p class="sub" id="listSub">Planets in this galaxy. Pick one and the autopilot takes everyone aboard. Bars compare surface gravity.</p><div id="list"></div>
+<p class="sub" style="margin-top:16px">Warp to another galaxy. Anyone outside the ship stays behind.</p><div id="gals"></div>
+<div class="opt" id="timeRow"><span>Time of day</span><span class="tb"><button data-t=".27">Sunrise</button><button data-t=".5">Noon</button><button data-t=".73">Sunset</button><button data-t="0">Night</button></span></div>
+<div class="opt"><span>Graphics</span><button id="gfx">High</button></div>
+<p class="cred">3D models of spacecraft, spacesuits, rovers and tools, planet maps and Shuttle and space station panel photos: NASA 3D Resources (NASA does not endorse this game). Trees, ferns, grass, rocks, cliffs and ground textures: Poly Haven (CC0), via the Babylon.js asset library. Furniture: Khronos glTF Sample Assets — sofa, pouf and armchair by Wayfair (CC BY 4.0 and CC0), plant and lamp by Darmstadt Graphics Group (CC BY 4.0), fridge after Sean Thomas (CC BY 4.0), fish, boombox and flowers (CC0).</p></div></div>
+<div id="wardrobe" class="side" hidden><div class="panel" role="dialog" aria-labelledby="wh"><div class="ph"><h2 id="wh">Wardrobe</h2><button id="wx">Done</button></div>
+<p class="sub">Your crewmates see your new look straight away. Drag the view to turn around.</p>
+<div class="lbl">Spacesuit</div><div class="seg" id="wModel"></div>
+<div class="lbl">Suit colour</div><div class="sw" id="wSuit"></div>
+<div class="lbl">Trim and laser colour</div><div class="sw" id="wAcc"></div>
+<div class="lbl">Visor</div><div class="sw" id="wVis"></div>
+<div id="wCartoon"><div class="lbl">Helmet</div><div class="seg" id="wHelm"></div>
+<div class="lbl">Backpack</div><div class="seg" id="wPack"></div></div></div></div>
+<div id="shipP" class="side" hidden><div class="panel" role="dialog" aria-labelledby="sph"><div class="ph"><h2 id="sph">Your ship</h2><button id="sx">Done</button></div>
+<p class="sub">Changes are shared with everyone in your game.</p>
+<div class="lbl">Spacecraft</div><div class="stl" id="sType"></div>
+<div class="lbl">Hull paint</div><div class="sw" id="sHull"></div>
+<div class="lbl">Stripes</div><div class="sw" id="sStr"></div>
+<div class="lbl">Cabin lights</div><div class="sw" id="sLight"></div>
+<div class="lbl">Cabin walls</div><div class="sw" id="sWall"></div>
+<details id="sDecWrap" open><summary class="lbl">Things in the cabin</summary><div class="seg" id="sDecor"></div></details></div></div>
+<div id="wpick" hidden><div class="panel" role="dialog" aria-labelledby="wph"><div class="ph"><h2 id="wph">Weapons</h2><button id="wpX">Close</button></div><p class="sub">Your crew sees what you're holding.</p><div id="wpL"></div></div></div>
+<div id="start"><div class="card">
+<h1>Astronaut</h1>
+<p>Pick a real spacecraft, from the Space Shuttle and Saturn V to Apollo and Gemini, then fly it across four galaxies and land on every planet from Mercury to Pluto. Suit up in real NASA spacesuits, float out of the airlock, and find a Mars rover or an Apollo lander. Host a game and give a friend the code: share one ship, leave them stranded, or push them into a black hole.</p>
+<label class="cs">Call sign <input id="cs" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Astronaut"></label>
+<div class="mp"><button id="go" disabled>Loading…</button><button id="host" disabled>Host a game</button><span class="jn"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Game code from a friend" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled><button id="joinB" disabled>Join</button></span></div>
+<p id="mpMsg" role="status"></p>
+<ul class="how desk"><li>Click to look around and fire</li><li>WASD to move</li><li>Space to jump or float up</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
+<ul class="how mob"><li>Left thumb: move</li><li>Right thumb: look</li><li>Fire button shoots</li><li>Use at the console to fly the ship</li></ul>
+</div></div>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script src="assets.js"></script>
+<script src="gltf.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
