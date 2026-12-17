@@ -95,6 +95,13 @@ html.gp :focus{outline:3px solid #ffb020;outline-offset:2px}
 #crew #wave{background:var(--acc);color:#fff;width:100%;margin-top:6px}
 .leaveB{width:100%;margin-top:6px;background:#e3e6ec;color:#b3261e;font-weight:700}
 .leaveB.sure{background:#b3261e;color:#fff}
+.opts{display:flex;align-items:center;gap:12px;margin:4px 0 10px;flex-wrap:wrap}.opts small{color:#c9cfda;font-size:14px}#alienB{background:#1d2230;color:#fff;border:1px solid #3a4256}#alienB[aria-pressed=true]{background:#2f7a3a;border-color:#4ac060}
+.photo .hud,.photo #crew{visibility:hidden!important}.photo #pad,.photo #toast{visibility:visible!important}.photo #bFire,.photo #bUse,.photo #bWpn,.photo #bLight{display:none!important}
+#photoUI{position:fixed;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:10px;z-index:6}
+#photoUI button{min-height:48px;padding:0 18px;border-radius:24px;background:rgba(17,20,27,.82);color:#fff;font-weight:700}#photoUI .phShot{background:#fff;color:#11141b;padding:0 28px}
+#photoUI[hidden],#phView[hidden]{display:none}
+#phView{position:fixed;inset:0;z-index:7;background:rgba(4,6,11,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.phCard{max-width:min(92vw,980px);text-align:center;color:#fff}.phCard img{max-width:100%;max-height:68vh;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6)}.phCard p{margin:12px 0}.phCard button{min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#11141b;font-weight:700}
 .leaveTop{background:#fff;color:#b3261e;font-weight:700}.leaveTop.sure{background:#b3261e;color:#fff}
 .cr .kick{background:#fde7e5;color:#b3261e;min-height:36px;padding:0 10px;font-weight:700}.cr .kick.sure{background:#b3261e;color:#fff}
 .cr .ld{color:#c77700;font-weight:700}
@@ -192,17 +199,19 @@ summary.lbl{cursor:pointer;list-style-position:inside}
 <div id="flight" class="hud" hidden><b id="fSpd">0 m/s</b><span id="fNear"></span><span class="desk">Mouse steers · W/S thrust · A/D roll · hold Shift for super speed · E leave seat</span></div>
 <div id="fuel" class="hud">Jetpack<i id="fuelB"></i></div>
 <div id="hp" class="hud">Health<i id="hpB"></i></div>
-<button id="wpnC" class="hud" aria-label="Choose weapon"><span>Weapon</span><b id="wpnN">Ricochet blaster</b><small class="desk">1–9 · wheel · R</small></button>
+<button id="wpnC" class="hud" aria-label="Choose weapon"><span>Weapon</span><b id="wpnN">Ricochet blaster</b><small class="desk">1–8 · wheel · R</small></button>
 <div id="fxv"></div>
 <div id="visor"></div><div id="uw"></div><div id="hurt"></div>
 <div id="ko"><div><h2>Knocked out</h2><p id="koTxt"></p><p>Respawning in the ship…</p></div></div>
 <div id="cross" class="hud"></div>
 <div id="prompt" class="hud"></div>
 <div id="toast" class="hud" role="status"></div>
-<div id="keys" class="hud">WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–9 weapons</div>
+<div id="keys" class="hud">WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–8 weapons</div>
 <div id="lhint" class="hud">Left thumb moves · right thumb looks</div>
 <div id="pad" class="hud"><button id="bWpn" aria-label="Choose weapon">1</button><button id="bLight" aria-label="Helmet light">Light</button><button id="bUse">Use</button><button id="bFire">Fire</button><button id="bDown">Down</button><button id="bJump">Up</button></div>
 <div id="joy"><div id="knob"></div></div>
+<div id="photoUI" hidden><button id="phTime">Time of day</button><button id="phShot" class="phShot">Take photo</button><button id="phExit">Exit</button></div>
+<div id="phView" hidden><div class="phCard"><img id="phImg" alt="Your photo"><p id="phMsg"></p><button id="phBack">Back to photo mode</button></div></div>
 <div id="fade"><div id="fadeTxt"></div></div>
 <div id="menu" hidden><div class="panel" role="dialog" aria-labelledby="mh"><div class="ph"><h2 id="mh">Navigation</h2><button id="mx">Close</button></div>
 <p id="mStat"></p>
@@ -210,11 +219,13 @@ summary.lbl{cursor:pointer;list-style-position:inside}
 <button id="call" class="flyb" hidden>Call the ship<small>It flies to you on autopilot</small></button>
 <button id="leaveM" class="leaveB" hidden>Leave this game</button>
 <button id="scoutB" class="flyb" hidden>Launch your scout<small>Your own one-seat ship. Fly anywhere in this galaxy on your own</small></button>
+<button id="photoB" class="flyb">Photo mode<small>Hide the controls, fly the camera and take pictures (P)</small></button>
 <div class="row2" hidden><button id="wardB">Wardrobe</button><button id="shipB">Customise ship</button></div>
 <p class="sub" id="listSub">Planets in this galaxy. Pick one and the autopilot takes everyone aboard. Bars compare surface gravity.</p><div id="list"></div>
 <p class="sub" style="margin-top:16px">Warp to another galaxy. Anyone outside the ship stays behind.</p><div id="gals"></div>
 <div class="opt" id="timeRow"><span>Time of day</span><span class="tb"><button data-t=".27">Sunrise</button><button data-t=".5">Noon</button><button data-t=".73">Sunset</button><button data-t="0">Night</button></span></div>
 <div class="opt"><span>Graphics</span><button id="gfx">High</button></div>
+<div class="opt"><span>Aliens (solo games)</span><button id="alienM">Off</button></div>
 <p class="cred">3D models of spacecraft, spacesuits, rovers and tools, planet maps and Shuttle and space station panel photos: NASA 3D Resources (NASA does not endorse this game). Trees, ferns, grass, rocks, cliffs and ground textures: Poly Haven (CC0), via the Babylon.js asset library. Furniture: Khronos glTF Sample Assets — sofa, pouf and armchair by Wayfair (CC BY 4.0 and CC0), plant and lamp by Darmstadt Graphics Group (CC BY 4.0), fridge after Sean Thomas (CC BY 4.0), fish, boombox and flowers (CC0).</p></div></div>
 <div id="wardrobe" class="side" hidden><div class="panel" role="dialog" aria-labelledby="wh"><div class="ph"><h2 id="wh">Wardrobe</h2><button id="wx">Done</button></div>
 <p class="sub">Your crewmates see your new look straight away. Drag the view to turn around.</p>
@@ -235,9 +246,10 @@ summary.lbl{cursor:pointer;list-style-position:inside}
 <div id="wpick" hidden><div class="panel" role="dialog" aria-labelledby="wph"><div class="ph"><h2 id="wph">Weapons</h2><button id="wpX">Close</button></div><p class="sub">Your crew sees what you're holding.</p><div id="wpL"></div></div></div>
 <div id="start"><div class="card">
 <h1>Astronaut</h1>
-<p>Pick a real spacecraft, from the Space Shuttle and Saturn V to Apollo and Gemini, then fly it across four galaxies and land on every planet from Mercury to Pluto. Suit up in real NASA spacesuits, float out of the airlock, and find a Mars rover or an Apollo lander. Host a game and give a friend the code: share one ship, leave them stranded, or push them into a black hole.</p>
+<p>Fly your ship across four galaxies and 32 worlds, from Mercury and the Moon to Enceladus and the jungles of Verdara. Take your own scout anywhere, drive the moon buggy, collect samples with your crew and keep your engines running. Host a game and give friends the code, or play solo with or without aliens.</p>
 <label class="cs">Call sign <input id="cs" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Astronaut"></label>
 <div class="mp"><button id="go" disabled>Loading…</button><button id="host" disabled>Host a game</button><span class="jn"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Game code from a friend" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled><button id="joinB" disabled>Join</button></span></div>
+<div class="opts"><button id="alienB" aria-pressed="false">Aliens: Off</button><small>Aliens roam the planets in solo games. Shoot them or run.</small></div>
 <p id="mpMsg" role="status"></p>
 <ul class="how desk"><li>Click to look around and fire</li><li>WASD to move</li><li>Space to jump or float up</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
 <ul class="how mob"><li>Left thumb: move</li><li>Right thumb: look</li><li>Fire button shoots</li><li>Use at the console to fly the ship</li></ul>
