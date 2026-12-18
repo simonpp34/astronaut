@@ -773,6 +773,15 @@ function buildCockpit(k){for(const o of[...ckG.children]){ckG.remove(o);o.traver
  for(const s of[-1,1])pl(1.35,1.5,C.ph?ckPhoto(C.ph[s<0?2:1]):tx(2),s*2.965,3.15,-7.35,-s*PI/2);
  setLayer(ckG,CABIN_L);}
 
+/* ---------- the Astra's outside, modelled in Blender to the same measurements ---------- */
+// When it loads it takes the place of the shapes built in code; the cabin, collisions, hatch, flames and glowing lights stay.
+loadModel('astra-hull').then(src=>{const keep=new Set(ship.userData.flames);
+ astraExt.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
+ src.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.userData.noMerge=true;
+  for(const m of[].concat(o.material)){if(/glass/.test(m.name)){m.metalness=.9;m.roughness=.05;m.envMapIntensity=1.6;}if(/engine_glow|nav_|lamp|window_lit/.test(m.name))m.toneMapped=false;}});
+ astraExt.add(src);astraModel=src;}).catch(()=>{});
+let astraModel=null;
+
 /* ---------- astronaut characters ---------- */
 const COLS=[0xff5a1f,0x2f9bff,0x3ccf6e,0xffc531,0xc061ff,0xff4f8b,0x2fd5d0,0xe8e8e8];
 const SUITS=[['White',0xf2f3f5],['Orange',0xf08a24],['Charcoal',0x454a54],['Blue',0x2f6fd0],['Red',0xc0392b],['Green',0x2e8b57],['Yellow',0xf2c230],['Purple',0x7a4fd0]];
@@ -780,7 +789,7 @@ const VISORS=[['Gold',0xd9a441],['Silver',0xc8d0d8],['Cyan',0x3ab8f0],['Rose',0x
 const HELMS=['Classic','Bubble','Visor band'],PACKS=['Standard','Twin tanks','Jet wings'];
 const ACCN=['Orange','Blue','Green','Yellow','Purple','Pink','Teal','White'];
 const stStr=st=>[st.s,st.a,st.v,st.h,st.b,st.m||0].join('.');
-function parseSt(s){if(typeof s!=='string')return null;const a=s.split('.').map(Number);if((a.length!==5&&a.length!==6)||!a.every(Number.isInteger))return null;return{s:cl(a[0],0,7),a:cl(a[1],0,7),v:cl(a[2],0,4),h:cl(a[3],0,2),b:cl(a[4],0,2),m:a.length>5?cl(a[5],0,5):0};}
+function parseSt(s){if(typeof s!=='string')return null;const a=s.split('.').map(Number);if((a.length!==5&&a.length!==6)||!a.every(Number.isInteger))return null;return{s:cl(a[0],0,7),a:cl(a[1],0,7),v:cl(a[2],0,4),h:cl(a[3],0,2),b:cl(a[4],0,2),m:a.length>5?cl(a[5],0,6):0};}
 const _rr=(w,h,r)=>{const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
 function tagTex(name,col){return ctex(256,64,(x,w,h)=>{x.fillStyle='rgba(17,20,27,.75)';x.beginPath();x.roundRect?x.roundRect(4,8,w-8,h-16,20):x.rect(4,8,w-8,h-16);x.fill();x.fillStyle='#'+new THREE.Color(col).getHexString();x.beginPath();x.arc(30,32,9,0,7);x.fill();x.fillStyle='#fff';x.font='600 26px system-ui,sans-serif';x.textBaseline='middle';x.fillText(name,48,33,w-60);});}
 function makeAvatar(st,name,preview){
@@ -864,6 +873,8 @@ const SUITM=[
  {name:'Orange launch suit',f:'suit-aces',j:{hip:[.077,.45],knee:.26,sh:[.15,.81],el:[.19,.675],wr:[.175,.565],neck:.85}},
  {name:'Gemini suit',f:'suit-gemini',j:{hip:[.07,.45],knee:.26,sh:[.12,.82],el:[.185,.65],wr:[.225,.49],neck:.85}},
  {name:'Mercury suit',f:'suit-mercury',j:{hip:[.055,.45],knee:.26,sh:[.11,.81],el:[.187,.63],wr:[.22,.49],neck:.86}},
+ // the crew's own suit, modelled in Blender (joint heights as built: hips .86 m, knees .48, shoulders 1.42, elbows 1.15, wrists .90, neck 1.52 of 1.86)
+ {name:'Astra suit',f:'suit-astra',ry:PI,j:{hip:[.054,.462],knee:.258,sh:[.108,.763],el:[.148,.618],wr:[.175,.484],neck:.817}},
 ];
 const SUITSRC={};let suitVer=0;
 function needSuit(m){const S=SUITM[m];if(!S||!S.f||SUITSRC[S.f])return;SUITSRC[S.f]='loading';
@@ -902,7 +913,9 @@ function rigAvatar(st,name,preview){const S=SUITM[st.m],src=S&&S.f?SUITSRC[S.f]:
   g.setAttribute('position',new THREE.BufferAttribute(p,3));if(q.n)g.setAttribute('normal',new THREE.BufferAttribute(q.n,3));else g.computeVertexNormals();
   if(src2.attributes.uv)g.setAttribute('uv',src2.attributes.uv);if(src2.index)g.setIndex(src2.index);g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));
   const mats=[].concat(q.o.material).map(m=>{const c=m.clone();c.skinning=true;const c0=m.userData.c0||m.color,lum=c0.r*.3+c0.g*.59+c0.b*.11;
-   if(/glass|visor|gold/i.test(m.name||''))c.color.copy(vc);else if(lum>.45||m.map)c.color.copy(c0).multiply(tint);return c;});
+   // parts named 'accent' wear the player's own colour, and 'glow_accent' lights up in it
+   if(/accent/i.test(m.name||'')){c.color.setHex(COLS[st.a]);if(/glow/i.test(m.name))c.emissive.setHex(COLS[st.a]);}
+   else if(/glass|visor|gold/i.test(m.name||''))c.color.copy(vc);else if(lum>.45||m.map)c.color.copy(c0).multiply(tint);return c;});
   for(const gr of src2.groups)g.addGroup(gr.start,gr.count,gr.materialIndex);
   const sm=new THREE.SkinnedMesh(g,mats.length===1?mats[0]:mats);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;body.add(sm);sm.bind(skel);}
  // neutral pose: arms and legs hang straight down
@@ -2493,7 +2506,7 @@ $('snd').onclick=e=>{const b=e.currentTarget;sndOn=!sndOn;b.textContent=sndOn?'S
 
 /* ---------- wardrobe and ship panels ---------- */
 let panelOpen=null;
-let myStyle={s:0,a:0,v:0,h:0,b:0,m:1};try{const t=parseSt(localStorage.getItem('astro.style'));myStyle.a=t?t.a:Math.floor(Math.random()*8);}catch(_){myStyle.a=Math.floor(Math.random()*8);}
+let myStyle={s:0,a:0,v:0,h:0,b:0,m:6};try{const t=parseSt(localStorage.getItem('astro.style'));myStyle.a=t?t.a:Math.floor(Math.random()*8);}catch(_){myStyle.a=Math.floor(Math.random()*8);}
 function swatches(el,list,cur,on,names){el.innerHTML=list.map((c,i)=>`<button class="swb" data-i="${i}" aria-label="${names?names[i]:c[0]}" aria-pressed="${i===cur}" style="background:#${new THREE.Color(Array.isArray(c)?c[1]:c).getHexString()}"></button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b){on(+b.dataset.i);sfx.beep();}};}
 function segs(el,list,cur,on){el.innerHTML=list.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${n}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b){on(+b.dataset.i);sfx.beep();}};}
 function renderWardrobe(){const set=(k,v)=>{myStyle[k]=v;try{localStorage.setItem('astro.style',stStr(myStyle));}catch(_){}applyMyStyle();renderWardrobe();};
@@ -2887,7 +2900,7 @@ function cleanPres(pr){const a=pr&&pr.a;if(!a||typeof a!=='object')return null;
  const p=arrN(a.p,3,5e6);if(!p)return null;
  const q=arrN(a.q,4,1)||[0,0,0,1],g=Number.isInteger(a.g)&&a.g>=0&&a.g<GALS.length?a.g:0;
  const ev=Array.isArray(a.ev)?a.ev.slice(-12).filter(e=>e&&typeof e==='object'&&Number.isInteger(e.q)):[];
- const st0=parseSt(a.st),st={s:0,a:st0?st0.a:Number.isInteger(a.c)&&a.c>=0&&a.c<8?a.c:0,v:0,h:0,b:0,m:1};
+ const st0=parseSt(a.st),st={s:0,a:st0?st0.a:Number.isInteger(a.c)&&a.c>=0&&a.c<8?a.c:0,v:0,h:0,b:0,m:6};
  let sh=null;const S=a.sh;
  if(S&&typeof S==='object'&&Number.isInteger(S.g)&&S.g>=0&&S.g<GALS.length&&(S.at==='orbit'||PLAN[S.at])&&Number.isInteger(S.v))
   sh={g:S.g,at:S.at,ver:cl(S.v,-1,1e9),by:typeof S.b==='string'?S.b.slice(0,80):'',hatch:S.h===1?1:0,c:typeof S.c==='string'?S.c.slice(0,40):'',p:arrN(S.p,3,5e6),q:arrN(S.q,4,1),br:S.br===1?1:0,pf:Number.isInteger(S.pf)?S.pf&7:0,kt:S.kt===1?1:0,bs:Number.isInteger(S.bs)?cl(S.bs,0,1e7):0};
