@@ -4,9 +4,16 @@ A 3D astronaut game you play in the browser: fly your ship and your own scout be
 
 **Play:** open the GitHub Pages link for this repository (Settings → Pages shows it).
 
+## Ways to play
+
+- **Story, "The Last Lantern":** ten missions with radio chatter, from the Moon to a final boss
+- **Survival:** defend a beacon against waves of aliens and pick an upgrade after each one, alone or with your crew. A Brood Queen arrives every tenth wave
+- **Explore:** 32 worlds at your own pace. Raiders sometimes attack while you fly (you can turn them off in the menu)
+- **Career:** earn XP and credits for ranks, upgrades, achievements and daily goals. Progress is saved on your device
+
 ## Controls
 
-- **Computer:** WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–8 picks one · T chat
+- **Computer:** WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–8 picks one · V cockpit or outside view · T chat
 - **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest (tap the weapon button and the guns pop up, tap the speech bubble to chat)
 - **Controller:** left stick move · right stick look · RT fire · A jump · B down · X use · Y navigate · LB/RB weapons · LT run / boost
 
