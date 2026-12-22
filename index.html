@@ -61,7 +61,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .dd{font-size:14px;color:var(--mut)}
 .bar{height:6px;background:#e3e6ec;border-radius:3px;margin-top:7px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-#start{display:flex;align-items:flex-end;background:linear-gradient(180deg,rgba(4,6,11,0) 25%,rgba(4,6,11,.88) 100%);padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(26px + var(--sb)) calc(22px + var(--sl))}
+#start{display:flex;align-items:center;overflow-y:auto;background:linear-gradient(90deg,rgba(4,6,11,.9) 0%,rgba(4,6,11,.7) 38%,rgba(4,6,11,.15) 62%,rgba(4,6,11,0) 100%),radial-gradient(ellipse at 50% 120%,rgba(255,110,40,.18),transparent 60%);padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(26px + var(--sb)) calc(22px + var(--sl))}
 .card{max-width:580px}
 #start h1{font-size:clamp(46px,9vw,80px);line-height:1;margin:0 0 10px}
 #start p{font-size:17px;margin:0 0 14px;max-width:60ch;color:#e6e9ef}
@@ -165,6 +165,10 @@ html.gp :focus{outline:3px solid #ffb020;outline-offset:2px}
 #start h1 .ver{-webkit-text-fill-color:#fff}
 @keyframes shine{from{background-position:100% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){#start h1{animation:none}.lowhp #lowTint{animation:none}}
+.veh #hotbar,.veh #keys,.veh #hp,.veh #lhint{display:none!important}
+#keys,#lhint,#flight .fk{transition:opacity .8s}.hintsOff #keys,.hintsOff #lhint{opacity:0;pointer-events:none}.vhOff #flight .fk{display:none}
+#start .card{width:min(600px,100%);margin:auto 0}
+#start::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55));z-index:-1}
 .leaveTop{background:#fff;color:#b3261e;font-weight:700}.leaveTop.sure{background:#b3261e;color:#fff}
 .cr .kick{background:#fde7e5;color:#b3261e;min-height:36px;padding:0 10px;font-weight:700}.cr .kick.sure{background:#b3261e;color:#fff}
 .cr .ld{color:#c77700;font-weight:700}
@@ -259,7 +263,7 @@ summary.lbl{cursor:pointer;list-style-position:inside}
 <div id="tr" class="hud"><claude-people></claude-people><claude-share></claude-share><button id="codeBox" hidden aria-label="Game code, tap to copy">Code<b id="codeV"></b></button><button id="chatBtn" hidden>Chat</button><button id="crewBtn" hidden aria-expanded="false">Crew</button><button id="leaveTop" class="leaveTop" hidden>Leave</button><button id="snd" aria-pressed="true">Sound on</button><button id="nav">Navigate</button></div>
 <div id="crew" class="hud" hidden><div id="crewH">Crew</div><div id="crewL"></div><button id="wave">Wave</button><button id="leave" class="leaveB">Leave game</button></div>
 <div id="labels" class="hud" hidden></div>
-<div id="flight" class="hud" hidden><b id="fSpd">0 m/s</b><span id="fNear"></span><span class="desk">Mouse steers · W/S thrust · A/D roll · hold Shift for super speed · E leave seat</span></div>
+<div id="flight" class="hud" hidden><b id="fSpd">0 m/s</b><span id="fNear"></span><span class="desk fk">Mouse steers · W/S thrust · A/D roll · hold Shift for super speed · E leave seat</span></div>
 <div id="fuel" class="hud">Jetpack<i id="fuelB"></i></div>
 <div id="hp" class="hud">Health<i id="hpB"></i></div>
 <button id="wpnC" class="hud" aria-label="Choose weapon"><span>Weapon</span><b id="wpnN">Ricochet blaster</b><small class="desk">1–8 · wheel · R</small></button>
@@ -321,7 +325,7 @@ summary.lbl{cursor:pointer;list-style-position:inside}
 <details id="sDecWrap" open><summary class="lbl">Things in the cabin</summary><div class="seg" id="sDecor"></div></details></div></div>
 <div id="wpick" hidden><div class="panel" role="dialog" aria-labelledby="wph"><div class="ph"><h2 id="wph">Weapons</h2><button id="wpX">Close</button></div><p class="sub">Your crew sees what you're holding.</p><div id="wpL"></div></div></div>
 <div id="start"><div class="card">
-<h1>Astronaut<span class="ver">v14</span></h1>
+<h1>Astronaut<span class="ver">v15</span></h1>
 <p>Fly your ship across four galaxies and 32 worlds, from Mercury and the Moon to Enceladus and the jungles of Verdara. Take your own scout anywhere, drive the moon buggy, collect samples with your crew and keep your engines running. Host a game and give friends the code, or play solo with or without aliens.</p>
 <label class="cs">Call sign <input id="cs" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Astronaut"></label>
 <div class="colors"><div class="crow"><span>Suit</span><div id="suitSw" class="sws" role="group" aria-label="Suit colour"></div></div><div class="crow"><span>Trim</span><div id="trimSw" class="sws" role="group" aria-label="Trim colour"></div></div></div>

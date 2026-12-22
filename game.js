@@ -778,9 +778,16 @@ function buildCockpit(k){for(const o of[...ckG.children]){ckG.remove(o);o.traver
 loadModel('astra-hull').then(src=>{const keep=new Set(ship.userData.flames);
  astraExt.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
  src.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.userData.noMerge=true;
-  for(const m of[].concat(o.material)){if(/glass/.test(m.name)){m.metalness=.9;m.roughness=.05;m.envMapIntensity=1.6;}if(/engine_glow|nav_|lamp|window_lit/.test(m.name))m.toneMapped=false;}});
+  for(const m of[].concat(o.material)){m.clippingPlanes=astraClip;m.clipIntersection=true;if(/glass/.test(m.name)){m.metalness=.9;m.roughness=.05;m.envMapIntensity=1.6;}if(/engine_glow|nav_|lamp|window_lit/.test(m.name))m.toneMapped=false;}});
  astraExt.add(src);astraModel=src;}).catch(()=>{});
 let astraModel=null;
+// from inside the ship the hull that wraps the cabin is cut away (its nose sits in front of the windshield),
+// so the windshield and windows look out into space while the wings and engines stay in view
+const ASTRA_BOX=[[1,0,0,-4.05],[-1,0,0,-4.05],[0,1,0,-7.2],[0,-1,0,-.6],[0,0,1,-9.7],[0,0,-1,-15]].map(a=>new THREE.Plane(new V3(a[0],a[1],a[2]),a[3]));
+const astraClip=ASTRA_BOX.map(p=>p.clone()),_v3c=new V3(),_m4c=new THREE.Matrix4();renderer.localClippingEnabled=true;
+function updAstraClip(){if(!astraModel)return;const c=camera.getWorldPosition(_v3c);ship.updateMatrixWorld();c.applyMatrix4(_m4c.copy(ship.matrixWorld).invert());
+ const ins=ship.visible&&astraExt.visible&&Math.abs(c.x)<3.9&&c.y>-.3&&c.y<6.2&&c.z>-14.6&&c.z<9.4;
+ for(let i=0;i<6;i++){if(ins)astraClip[i].copy(ASTRA_BOX[i]).applyMatrix4(ship.matrixWorld);else astraClip[i].set(ASTRA_BOX[i].normal,1e9);}}
 
 /* ---------- astronaut characters ---------- */
 const COLS=[0xff5a1f,0x2f9bff,0x3ccf6e,0xffc531,0xc061ff,0xff4f8b,0x2fd5d0,0xe8e8e8];
@@ -2530,7 +2537,8 @@ const sfx={
 
 /* ---------- HUD ---------- */
 let tT=0;
-function toast(s,ms){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms||3400);}
+// short and out of the way: long guides are cut to four seconds
+function toast(s,ms){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),Math.min(ms||2600,4000));}
 function fmtJ(g){const j=3.2*3.2/(2*g);return j<1?j.toFixed(2):j.toFixed(1);}
 const fmtD=m=>m<1000?`${Math.round(m)} m`:m<1e5?`${(m/1000).toFixed(1)} km`:`${Math.round(m/1000).toLocaleString()} km`;
 function shipWhere(){if(SH.g!==gal)return`in the ${GALS[SH.g].name} galaxy`;if(SH.at==='orbit')return'in space';return`on ${dest(SH.at).name}`;}
@@ -2594,9 +2602,15 @@ function renderSwatches(){const fill=(id,list,k,name)=>{const el=$(id);if(!el)re
  fill('suitSw',SUITS,'s','Suit');fill('trimSw',COLS,'a','Trim');fill('suitSwM',SUITS,'s','Suit');fill('trimSwM',COLS,'a','Trim');}
 // your astronaut turning slowly on the title screen, in your colours
 let menuAvSt='';
+// the title backdrop: a slow orbit past the nearest big planet, out in space, with no cabin in the way
+const _tc=new V3(),_tt=new V3(),_tr=new V3();
+function titleCam(){const P=SYS.earth||Object.values(SYS).sort((a,b)=>b.r-a.r)[0];if(!P)return;const R=P.r,a=time*.012+.8;
+ _tc.set(Math.sin(a),.22,Math.cos(a)).multiplyScalar(R*2.9).add(P.p);farCam.position.copy(_tc);
+ const d=_tt.copy(P.p).sub(_tc).normalize();_tr.crossVectors(d,THREE.Object3D.DefaultUp).normalize();
+ _tt.copy(P.p).addScaledVector(_tr,-R*1.05).addScaledVector(THREE.Object3D.DefaultUp,R*.55);farCam.up.set(0,1,0);farCam.lookAt(_tt);}
 function renderMenuAv(){if(started||$('start').hidden)return;const W=innerWidth,H=innerHeight;if(W<560||H<380)return;
  const st=stStr(myStyle);if(st!==menuAvSt||!wAv){menuAvSt=st;wardrobeAvatar(myStyle);}
- const w=Math.min(W*.34,420),h=Math.min(H*.6,520),x=W-w-W*.04,y=H*.06;wCam.aspect=w/h;wCam.updateProjectionMatrix();
+ const cr=$('start').firstElementChild.getBoundingClientRect().right+12;let h=Math.min(H*.8,680),w=Math.min(W*.36,h*.72);const x=Math.max(W-w-W*.05,cr);w=Math.min(w,W-x-8);if(w<150)return;h=Math.min(h,w/.6);const y=(H-h)*.55;wCam.aspect=w/h;wCam.updateProjectionMatrix();
  wYaw+=1/60*.6;wAv.g.rotation.y=wYaw;poseAvatar(wAv,{ph:time*2,sp:.6,pt:-.2,t:time,wave:(time%9)<2.2});
  renderer.setScissorTest(true);renderer.setScissor(x,H-y-h,w,h);renderer.setViewport(x,H-y-h,w,h);renderer.clearDepth();const bg=wScene.background,ac0=renderer.autoClear;wScene.background=null;renderer.autoClear=false;renderer.render(wScene,wCam);wScene.background=bg;renderer.autoClear=ac0;
  renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);}
@@ -2751,7 +2765,7 @@ function startGame(){callSign=($('cs').value||'').replace(/[\u0000-\u001f\u007f-
  toast(TOUCH?'Float to the glowing console at the front and tap Use to fly.':'Float to the glowing console at the front and press E to fly. Click to fire.',7000);}
 $('go').onclick=e=>{e.currentTarget.blur();startGame();};
 // back to the main menu: play solo, host, join a code, or change options
-function showMainMenu(msg){if(piloting)leaveSeat();evStop();evNext=90+Math.random()*60;if(chatOpen)chatShow(false);if(drv)exitVeh(true);releaseInputs();closeMenu();closePanels();if(document.pointerLockElement)document.exitPointerLock();
+function showMainMenu(msg){playT=0;photoClose();galClose();if(piloting)leaveSeat();evStop();evNext=90+Math.random()*60;if(chatOpen)chatShow(false);if(drv)exitVeh(true);releaseInputs();closeMenu();closePanels();if(document.pointerLockElement)document.exitPointerLock();
  started=false;document.documentElement.classList.add('pre');$('start').hidden=false;$('go').textContent='Play solo';$('codeIn').value='';lockStart(false);setMsg(msg||'');renderCrew();sfx.beep();}
 $('host').onclick=e=>{e.currentTarget.blur();netHost();};
 $('joinB').onclick=e=>{e.currentTarget.blur();const c=($('codeIn').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){$('mpMsg').textContent='Codes have 4 letters or numbers, like K7Q4.';$('codeIn').focus();return;}netJoin(c);};
@@ -2934,7 +2948,7 @@ $('chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('chatSend').onclick=()=>{if(chatSend($('chatIn').value)){$('chatIn').value='';chatShow(false);}};
 $('chatX').onclick=()=>chatShow(false);
 $('chatBtn').onclick=e=>{e.currentTarget.blur();chatShow(!chatOpen);};
-addEventListener('keydown',e=>{if(!started||e.target&&e.target.tagName==='INPUT'||e.repeat)return;if((e.code==='KeyT'||e.code==='Slash')&&!PHO.on&&!menuOpen&&!panelOpen){e.preventDefault();chatShow(true);}},true);
+addEventListener('keydown',e=>{if(!started||e.target&&e.target.tagName==='INPUT'||e.repeat)return;if((e.code==='KeyT'||e.code==='Slash')&&netMode&&!PHO.on&&!menuOpen&&!panelOpen){e.preventDefault();chatShow(true);}},true);
 
 /* ---------- random special events ---------- */
 // the leader (or you, alone) rolls one every few minutes; everyone gets it for the same time
@@ -3265,7 +3279,7 @@ if(TOUCH){const keep=shipLights[0];ship.traverse(o=>{if(o.isPointLight&&o!==keep
 loadGalaxy(0);placeShipNear('earth');applyShipCfg();applyMyStyle();equip(curW,true);loadDecorModels();needSuit(myStyle.m||0);setWorld('orbit');
 // merge the ship's static parts (furniture keeps its own meshes: its models replace stand-ins when they load)
 let shipMerged=0;try{shipMerged=mergeStatic(ship,new Set([hatch,...items.map(i=>i.m),...Object.values(decor).map(d=>d.g)]));}catch(e){console.warn('merge',e);}
-let shFrame=0;setAliens(aliensOn);buildHotbar();renderSwatches();
+let shFrame=0,vehT=0,playT=0;setAliens(aliensOn);buildHotbar();renderSwatches();
 $('alienB').onclick=e=>{e.currentTarget.blur();setAliens(!aliensOn);};$('alienM').onclick=e=>{setAliens(!aliensOn);if(aliensOn&&netMode)toast('Aliens appear in solo games only.',2500);};
 const _cq=new QT(),_lpm=new V3();
 function frame(now){requestAnimationFrame(frame);
@@ -3324,7 +3338,7 @@ function frame(now){requestAnimationFrame(frame);
  setPrompt(pr);const anyUse=nearConsole||nearWard||nearAirlock||!!nearPush||canLand||!!nearVeh||!!drv||nearScout||!!engPrompt;$('bUse').classList.toggle('on',anyUse);$('bUse').textContent=drv&&drv.fly?scUseLabel():canLand?'Land':nearPush&&!nearConsole&&!nearWard&&!nearAirlock?'Push':'Use';
  updHotbar();updFeel(dt);updEvents(dt);updMeteors(dt);updChat();updBolts(dt);updFx(dt);updSamples(dt);updNature();updRemote(dt);updLabels();renderPad();
  $('fuel').classList.toggle('on',started&&G>0&&!ins&&!swimming&&!drv);$('fuelB').style.width=(fuel/2.5*100)+'%';
- $('hp').classList.toggle('on',started&&(netMode!==null||hp<100));
+ $('hp').classList.toggle('on',started&&(netMode!==null||hp<100));document.documentElement.classList.toggle('veh',!!(piloting||drv));vehT=piloting||drv?vehT+dt:0;document.documentElement.classList.toggle('hintsOff',playT>20);document.documentElement.classList.toggle('vhOff',vehT>8);if(started)playT+=dt;
  for(const f of shipModel?modelFlames:ship.userData.flames){const o=(busy&&onboard?.85:shipAnim?.95:cfg.space?SHIP.thr*.9:0)*(.8+Math.random()*.4);f.material.opacity=o;f.visible=o>.01;f.scale.y=1+(cfg.space?SHIP.thr*1.6:shipAnim?1.2:0);}
  $('visor').classList.toggle('on',started&&!ins&&world!=='earth');
  // helmet light: automatic in the dark unless switched
@@ -3334,12 +3348,14 @@ function frame(now){requestAnimationFrame(frame);
  // two passes: deep sky and planets far away, then everything near
  if(Q.shadowEvery>1){renderer.shadowMap.autoUpdate=false;if(++shFrame%Q.shadowEvery===0)renderer.shadowMap.needsUpdate=true;}else renderer.shadowMap.autoUpdate=true;
  renderer.clear();
+ const titleOn=!started&&!$('start').hidden&&!busy;
+ if(titleOn){titleCam();starG.position.copy(farCam.position);renderer.render(farScene,farCam);}else{
  if(cfg.space){farCam.position.copy(camera.position).applyQuaternion(REF.q).add(REF.p);farCam.quaternion.copy(REF.q).multiply(camera.quaternion);}
  else{farCam.position.set(0,0,0);farCam.quaternion.copy(skyQi).multiply(camera.quaternion);}
  starG.position.copy(farCam.position);
- renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);
+ updAstraClip();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);}
  // the weapon and gloves last, with their own depth, so they never sink into walls
- vmRoot.position.copy(camera.position);vmRoot.quaternion.copy(camera.quaternion);if(gun.visible||hands.visible){renderer.clearDepth();renderer.render(vmScene,camera);}
+ vmRoot.position.copy(camera.position);vmRoot.quaternion.copy(camera.quaternion);if(!titleOn&&(gun.visible||hands.visible)){renderer.clearDepth();renderer.render(vmScene,camera);}
  if(PHO.shot)photoCapture();
  renderPreview();renderMenuAv();}
 requestAnimationFrame(frame);
