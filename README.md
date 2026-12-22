@@ -6,8 +6,8 @@ A 3D astronaut game you play in the browser: fly your ship and your own scout be
 
 ## Controls
 
-- **Computer:** WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · M navigate · Q wave · 1–9 weapons
-- **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest
+- **Computer:** WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–8 picks one · T chat
+- **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest (tap the weapon button and the guns pop up, tap the speech bubble to chat)
 - **Controller:** left stick move · right stick look · RT fire · A jump · B down · X use · Y navigate · LB/RB weapons · LT run / boost
 
 ## Playing together
