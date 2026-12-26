@@ -10,12 +10,17 @@ A 3D astronaut game you play in the browser: fly your ship and your own scout be
 - **Survival:** defend a beacon against waves of aliens and pick an upgrade after each one, alone or with your crew. A Brood Queen arrives every tenth wave
 - **Explore:** 32 worlds at your own pace. Raiders sometimes attack while you fly (you can turn them off in the menu)
 - **Career:** earn XP and credits for ranks, upgrades, achievements and daily goals. Progress is saved on your device
+- **Guns:** ten of them, each with levels you can buy. Aim down the sights and hit an alien in the eyes for a critical hit
+- **Gifts and sidekicks:** open free gifts to find seven small companions that shoot, heal, shield or help you collect. There is nothing to pay for
+- **2027 event (26 December 2026 to 31 January 2027):** a countdown, fireworks, double daily gifts, gift boxes hidden on the worlds, and a sidekick to earn
+
+The Android app can also send a reminder to play, at most one a day and only if you say yes.
 
 ## Controls
 
-- **Computer:** WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–8 picks one · V cockpit or outside view · T chat
-- **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest (tap the weapon button and the guns pop up, tap the speech bubble to chat)
-- **Controller:** left stick move · right stick look · RT fire · A jump · B down · X use · Y navigate · LB/RB weapons · LT run / boost
+- **Computer:** WASD move · mouse look · click fire · hold right click (or Z) to aim · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–0 picks one · V cockpit or outside view · T chat
+- **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest (tap Aim to zoom in, tap the weapon button and the guns pop up, tap the speech bubble to chat)
+- **Controller:** left stick move · right stick look · RT fire · A jump · B down · X use · Y navigate · LB/RB weapons · LT aim (boost while flying or driving)
 
 ## Playing together
 

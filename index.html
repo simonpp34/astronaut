@@ -320,6 +320,37 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 /* small screens in a mission or a fight: the info card shrinks to the place name so nothing collides */
 @media (max-height:520px){.mis #info span:not(#loc){display:none}#toast{bottom:auto!important}#evBan{top:26%}#evBan b{font-size:34px}.touch:has(#perks:not([hidden])) #lhint{opacity:0}}
 @media (max-width:640px){.mis #info span:not(#loc){display:none}.mis #obj{top:calc(64px + var(--st));max-width:58vw}.mis #crew:not([hidden])~#obj{top:calc(250px + var(--st))}#evBan{width:92vw;top:calc(172px + var(--st))}#radio,html:not(.touch).veh #radio{top:calc(166px + var(--st))}#bossBar{top:calc(172px + var(--st))}.touch #flight{bottom:calc(184px + var(--sb))}.touch.veh #toast{bottom:calc(262px + var(--sb))}}
+/* v18: aiming, gifts, sidekicks and 2027 */
+#pad #bAim{position:absolute;left:-68px;bottom:0;width:58px;height:58px;font-size:13px;border:2px solid transparent}#pad #bAim[aria-pressed=true]{background:#11141b;color:#fff;border-color:#ffb020}
+#pad #bAim.off,.wopen #pad #bAim,.photo #bAim{display:none}
+.aim #cross{width:4px;height:4px;margin:-2px 0 0 -2px}.aim #cross::before{inset:-15px;opacity:.9}.aim #vig{background:radial-gradient(ellipse at center,transparent 44%,rgba(0,0,0,.6) 100%)}
+.scope #vig{background:radial-gradient(circle at center,transparent 0,transparent min(41vh,41vw),#05070b calc(min(41vh,41vw) + 2px))}
+.scope #cross::before{inset:-34px;border-radius:0;border:0;background:linear-gradient(#fff,#fff) center/1px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 1px no-repeat}
+.scope #hp,.scope #fuel{z-index:2}
+#cross.crit{background:#ffd23a!important;transform:scale(2.7);box-shadow:0 0 0 1.5px #fff,0 0 14px #ffb020}
+.hs .hl{position:absolute;right:4px;top:3px;font:700 11px system-ui,sans-serif;color:#ffd968}.hs.lk img{filter:grayscale(1) brightness(.55)}.hs.lk .hl{color:#ff9ab0}
+#hotbar{grid-template-columns:repeat(5,76px)}.touch #hotbar{grid-template-columns:repeat(5,72px)}
+@media (max-height:520px){.touch #hotbar{grid-template-columns:repeat(5,60px);gap:5px}.touch #hotbar .hs img{width:46px;height:36px}.touch #hotbar .hs{font-size:10.5px}}
+@media (max-width:640px){#hotbar,.touch #hotbar{grid-template-columns:repeat(5,64px);gap:6px}#pad #bAim{left:9px;bottom:calc(100% + 10px)}}
+@media (min-width:641px) and (max-width:1000px){.touch #hp,.touch #fuel{left:auto!important;right:calc(362px + var(--sr))!important;transform:none!important}}
+@media (min-width:641px) and (max-width:800px){.touch #lhint{max-width:130px}}
+.uc.gu img{width:64px;height:48px;object-fit:contain;flex:0 0 auto;background:#11141b;border-radius:10px;padding:3px}
+#giftB{display:inline-flex;align-items:center;gap:8px;background:rgba(22,28,42,.86);color:#fff;border:1.5px solid #ff6a8a;padding:0 14px}#giftB.has{background:#c22842}
+#giftN,#giftMN{background:#fff;color:#a3172f;border-radius:999px;min-width:22px;padding:2px 6px;font:700 14px/1.3 system-ui;text-align:center}#giftN[hidden],#giftMN[hidden]{display:none}
+#y27{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;min-height:58px;margin:0 0 12px;padding:10px 16px;border-radius:16px;color:#fff;background:linear-gradient(100deg,#6a2bd0,#c22870 60%,#b8410f);border:1.5px solid #ffc531;line-height:1.2}#y27[hidden]{display:none}#y27 b{font:700 19px/1.1 "Chakra Petch",system-ui,sans-serif;color:#ffe9a8}#y27 small{font:500 14px/1.3 system-ui;color:#fff}
+#gifts .panel{width:min(760px,100%)}
+.gfT{display:flex;align-items:center;gap:16px;background:#11141b;color:#fff;border-radius:18px;padding:12px 16px;margin:10px 0}.gfT>div{flex:1;min-width:0}
+#gfBox{flex:0 0 auto;background:none;padding:0;width:104px;height:104px}#gfBox img{width:104px;height:104px;object-fit:contain;display:block}#gfBox.go img{animation:gfS .75s ease-in-out}
+@keyframes gfS{15%{transform:rotate(-9deg)}30%{transform:rotate(9deg)}45%{transform:rotate(-11deg) scale(1.05)}60%{transform:rotate(11deg) scale(1.1)}80%{transform:scale(1.25)}100%{transform:scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){#gfBox.go img{animation:none}}
+#gfN{display:block;font:700 20px/1.2 "Chakra Petch",system-ui,sans-serif}#gfOpen{background:var(--acc);color:#fff;margin-top:8px}#gfOpen:disabled{background:#333b4c;color:#aeb7c8}
+.gwon{display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid #333b4c}.gwon img{width:68px;height:68px;object-fit:contain}.gwon b{display:block;font-size:18px;color:#ffd968}.gwon small{font-size:14px;color:#d3dae8}
+.odds{font-size:14px;color:var(--mut);margin:12px 0 0;line-height:1.4}.odds summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--ink)}.odds p{margin:2px 0 0}
+#gfS{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.sk{display:flex;flex-direction:column;align-items:center;text-align:center;background:#e8ebf1;border-radius:16px;padding:10px;border:2px solid transparent}.sk.on{border-color:var(--acc)}.sk img{width:92px;height:92px;object-fit:contain}.sk b{font:700 18px/1.2 "Chakra Petch",system-ui,sans-serif}.sk em{font:600 13px system-ui;color:#b8410f}.sk small{font-size:14px;line-height:1.3;color:var(--mut);margin:4px 0 8px;flex:1}
+.sk.no img{filter:brightness(.25);opacity:.45}.sk>span{font-size:13px;font-weight:600;color:var(--mut)}.sk>div{display:flex;flex-direction:column;gap:6px;width:100%}.sk button{background:#d3d8e2;width:100%;padding:8px 6px;font-size:14px}.sk button[aria-pressed=true]{background:var(--acc);color:#fff}.sk button:disabled{color:#5a6272;background:#dfe3ea}
+.y27g{background:#fff6da;border-radius:16px;padding:12px 14px;margin:0 0 12px}.y27g>b{font:700 19px "Chakra Petch",system-ui,sans-serif}.y27g>small{display:block;font-size:14px;line-height:1.35;color:#5c4a12;margin:3px 0 6px}.y27g .uc{border-color:#ecdca8}.y27g .uc b{font-size:15px}
+#ask .panel{width:min(420px,100%);padding:22px}#ask p{margin:6px 0 14px;font-size:16px;line-height:1.4}#ask button{width:100%;margin-top:8px}#askN{background:#e3e6ec}#askY{background:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -335,7 +366,12 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div id="card" role="status"><small id="cdS"></small><b id="cdB"></b><span id="cdT"></span></div>
 <div id="career" class="over" hidden><div class="panel" role="dialog" aria-labelledby="crH"><div class="ph"><h2 id="crH">Career</h2><button id="crX">Close</button></div>
 <div class="crTop"><div><b id="crRank"></b><span class="crB"><i id="crBar"></i></span><small id="crXp"></small></div><div><b id="crCr"></b><small>credits</small></div></div>
-<div class="seg" id="crTabs"><button data-t="up">Upgrades</button><button data-t="go">Daily goals</button><button data-t="ac">Achievements</button><button data-t="re">Records</button></div><div id="crBody" style="margin-top:10px"></div></div></div>
+<div class="seg" id="crTabs"><button data-t="up">Upgrades</button><button data-t="gu">Guns</button><button data-t="go">Daily goals</button><button data-t="ac">Achievements</button><button data-t="re">Records</button></div><div id="crBody" style="margin-top:10px"></div></div></div>
+<div id="gifts" class="over" hidden><div class="panel" role="dialog" aria-labelledby="gfH"><div class="ph"><h2 id="gfH">Gifts and sidekicks</h2><button id="gfX">Close</button></div>
+<div class="gfT"><button id="gfBox" aria-label="Open a gift"><img id="gfImg" alt=""></button><div><span id="gfN"></span><button id="gfOpen">Open a gift</button><div id="gfWon" aria-live="polite"></div></div></div>
+<div id="gfY"></div><div id="gfS"></div>
+<details class="odds"><summary>What can be inside a gift?</summary><p>Gifts are free: one every day, and more from missions, survival waves, daily goals and rank ups. Your first one is always a sidekick. After that, each holds a sidekick or a sidekick level (about 40%), a gun level (about 25%), or credits (about 35%). Two gifts in a row without a new sidekick means the next one has one, until you have all six. The Firework launcher comes by your fifth gift.</p></details></div></div>
+<div id="ask" class="over" hidden><div class="panel" role="dialog" aria-labelledby="askH"><h2 id="askH">Want a reminder to play?</h2><p>We can send one notification a day at most, about gifts, events and missions. You can turn it off any time under Navigate.</p><button id="askY">Yes, remind me</button><button id="askN">No thanks</button></div></div>
 <div id="pick" class="over" hidden><div class="panel" role="dialog" aria-labelledby="pkH"><div class="ph"><h2 id="pkH"></h2><button id="pkX">Close</button></div><p class="sub" id="pkS"></p><div id="pkL"></div></div></div>
 <div id="result" class="over" hidden><div class="panel" role="dialog" aria-labelledby="resB"><div id="resS"></div><h2 id="resB"></h2><p id="resT"></p><div id="resR"></div><div id="resBt"></div></div></div>
 <div id="labels" class="hud" hidden></div>
@@ -349,7 +385,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div id="cross" class="hud"></div>
 <div id="prompt" class="hud"></div>
 <div id="toast" class="hud" role="status"></div>
-<div id="keys" class="hud">WASD move · mouse look · click fire · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–8 weapons</div>
+<div id="keys" class="hud">WASD move · mouse look · click fire · right click aim · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–0 weapons</div>
 <div id="lhint" class="hud">Left thumb moves · right thumb looks</div>
 <div id="hotbar" class="hud" aria-label="Weapons"></div>
 <div id="chatLog" class="hud" aria-live="polite"></div>
@@ -357,7 +393,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div id="evBan" aria-live="assertive"><small>Special event</small><b id="evName"></b><span id="evSub"></span></div>
 <div id="evPill" class="hud" hidden></div>
 <div id="toxicTint"></div><div id="vig"></div><div id="lowTint"></div><div id="dmgDir"></div>
-<div id="pad" class="hud"><button id="bWpn" class="gunB" aria-label="Weapons" aria-expanded="false" aria-controls="hotbar"><img alt=""><span class="gn">Blaster</span><span class="hc"></span><b class="ht"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="bLight" aria-label="Helmet light">Light</button><button id="bUse">Use</button><button id="bFire">Fire</button><button id="bDown">Down</button><button id="bJump">Up</button></div>
+<div id="pad" class="hud"><button id="bWpn" class="gunB" aria-label="Weapons" aria-expanded="false" aria-controls="hotbar"><img alt=""><span class="gn">Blaster</span><span class="hc"></span><b class="ht"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="bLight" aria-label="Helmet light">Light</button><button id="bUse">Use</button><button id="bFire">Fire</button><button id="bDown">Down</button><button id="bJump">Up</button><button id="bAim" aria-pressed="false">Aim</button></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="gallery" hidden role="dialog" aria-label="Gallery"><div class="galHead"><b>Gallery</b><span id="galN"></span><button id="galX" aria-label="Close gallery">✕</button></div>
 <p id="galEmpty">No photos yet. Open photo mode (P, or Photo mode in the menu) and take one.</p><div id="galGrid"></div>
@@ -373,6 +409,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <button id="leaveM" class="leaveB" hidden>Leave this game</button>
 <button id="scoutB" class="flyb" hidden>Launch your scout<small>Your own one-seat ship. Fly anywhere in this galaxy on your own</small></button>
 <button id="stM" class="flyb gal">Story<small></small></button><button id="svM" class="flyb gal">Survival<small></small></button><button id="carM" class="flyb gal">Career<small>Upgrades, daily goals, achievements and records</small></button>
+<button id="giftM" class="flyb gal">Gifts and sidekicks <b id="giftMN" hidden></b><small>Open gifts and choose who comes with you</small></button>
 <button id="photoB" class="flyb">Photo mode<small>Hide the controls, fly the camera and take pictures (P)</small></button><button id="galB" class="flyb gal">Gallery<small>Every photo you have taken</small></button>
 <div class="row2" hidden><button id="wardB">Wardrobe</button><button id="shipB">Customise ship</button></div>
 <p class="sub" id="listSub">Planets in this galaxy. Pick one and the autopilot takes everyone aboard. Bars compare surface gravity.</p><div id="list"></div>
@@ -381,7 +418,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div class="opt"><span>Graphics</span><button id="gfx">High</button></div>
 <div class="opt"><span>Aliens roam planets (solo games)</span><button id="alienM">Off</button></div>
 <div class="opt"><span>Raiders in space</span><button id="raidM">On</button></div>
-<p class="sub" style="margin-top:16px">Settings</p><div id="setRows"></div>
+<p class="sub" style="margin-top:16px">Settings</p><div class="opt" id="remRow" hidden><span>Remind me to play</span><button id="remM">Off</button></div><div id="setRows"></div>
 <div class="opt col"><span>Suit colour</span><div id="suitSwM" class="sws"></div></div>
 <div class="opt col"><span>Trim colour</span><div id="trimSwM" class="sws"></div></div>
 <p class="cred">3D models of spacecraft, spacesuits, rovers and tools, planet maps and Shuttle and space station panel photos: NASA 3D Resources (NASA does not endorse this game). Trees, ferns, grass, rocks, cliffs and ground textures: Poly Haven (CC0), via the Babylon.js asset library. Furniture: Khronos glTF Sample Assets — sofa, pouf and armchair by Wayfair (CC BY 4.0 and CC0), plant and lamp by Darmstadt Graphics Group (CC BY 4.0), fridge after Sean Thomas (CC BY 4.0), fish, boombox and flowers (CC0).</p></div></div>
@@ -403,16 +440,17 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <details id="sDecWrap" open><summary class="lbl">Things in the cabin</summary><div class="seg" id="sDecor"></div></details></div></div>
 
 <div id="start"><div class="card">
-<h1>Astronaut<span class="ver">v17</span></h1>
-<p>Four galaxies. 32 worlds. One ship. Follow the signal, hold the line, or just explore.</p>
+<h1>Astronaut<span class="ver">v18</span></h1>
+<button id="y27" hidden><b id="y27T"></b><small>Double daily gifts, fireworks and hidden gift boxes</small></button>
+<p id="intro">Four galaxies. 32 worlds. One ship. Follow the signal, hold the line, or just explore.</p>
 <label class="cs">Call sign <input id="cs" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Astronaut"></label>
 <div class="colors"><div class="crow"><span>Suit</span><div id="suitSw" class="sws" role="group" aria-label="Suit colour"></div></div><div class="crow"><span>Trim</span><div id="trimSw" class="sws" role="group" aria-label="Trim colour"></div></div></div>
 <div class="modes"><button id="stB" disabled><b>Story</b><small id="stT">Ten missions, one signal</small></button><button id="svB" disabled><b>Survival</b><small id="svT">Defend the beacon</small></button><button id="go" disabled><b id="goT">Loading…</b><small>Explore 32 worlds your way</small></button></div>
 <div class="mp"><button id="host" disabled>Host a game</button><span class="jn"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Game code from a friend" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled><button id="joinB" disabled>Join</button></span></div>
-<div class="opts"><button id="carB"><b id="carN">Cadet</b><span id="carC">0 cr</span><span>Career</span></button><button id="alienB" aria-pressed="false">Aliens: Off</button><button id="galM">Gallery</button></div>
+<div class="opts"><button id="carB"><b id="carN">Cadet</b><span id="carC">0 cr</span><span>Career</span></button><button id="giftB">Gifts<b id="giftN" hidden></b></button><button id="alienB" aria-pressed="false">Aliens: Off</button><button id="galM">Gallery</button></div>
 <p id="mpMsg" role="status"></p>
-<ul class="how desk"><li>Click to look around and fire</li><li>WASD to move</li><li>Space to jump or float up</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
-<ul class="how mob"><li>Left thumb: move</li><li>Right thumb: look</li><li>Fire button shoots</li><li>Use at the console to fly the ship</li></ul>
+<ul class="how desk"><li>Click to look around and fire</li><li>Hold right click to aim</li><li>WASD to move</li><li>Space to jump or float up</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
+<ul class="how mob"><li>Left thumb: move</li><li>Right thumb: look</li><li>Fire shoots, Aim zooms in</li><li>Use at the console to fly the ship</li></ul>
 </div></div>
 <script src="three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
