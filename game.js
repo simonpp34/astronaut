@@ -3184,7 +3184,7 @@ addEventListener('keydown',e=>{if($('gallery').hidden)return;if(e.code==='Escape
 // swipe between photos on a tablet
 {let sx=null;$('galView').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});$('galView').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)galShow(GAL.cur+(dx<0?1:-1));},{passive:true});}
 /* ---------- settings, music and feel ---------- */
-const SET={mv:.6,sv:.85,sens:1,inv:0,mus:1,assist:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('astro.set')||'{}'));}catch(_){}
+const SET={mv:.6,sv:.85,sens:1,inv:0,mus:1,lock:2};try{Object.assign(SET,JSON.parse(localStorage.getItem('astro.set')||'{}'));}catch(_){}
 const saveSet=()=>{try{localStorage.setItem('astro.set',JSON.stringify(SET));}catch(_){}};
 const sfxVol=()=>sndOn?.7*SET.sv:0;
 function applyVol(){if(mg)mg.gain.value=sfxVol();if(musG)musG.gain.setTargetAtTime(SET.mus?SET.mv*.16:0,ac.currentTime,.4);}
@@ -3212,12 +3212,12 @@ const turnRaw=turn;turn=function(dx,dy){turnRaw(dx*SET.sens,dy*SET.sens*(SET.inv
 function settingsUI(){const host=$('setRows');if(!host)return;
  const slider=(label,k,min,max,step,fmt,on)=>{const r=document.createElement('div');r.className='opt sl';const s=document.createElement('span');s.textContent=label;const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=SET[k];i.setAttribute('aria-label',label);
   const v=document.createElement('b');v.textContent=fmt(SET[k]);i.oninput=()=>{SET[k]=+i.value;v.textContent=fmt(SET[k]);saveSet();on&&on();};r.append(s,i,v);host.appendChild(r);};
- const tog=(label,k,txt,on)=>{const r=document.createElement('div');r.className='opt';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const f=()=>{b.textContent=txt(SET[k]);b.setAttribute('aria-pressed',!!SET[k]);};f();
-  b.onclick=e=>{e.currentTarget.blur();SET[k]=SET[k]?0:1;f();saveSet();on&&on();};r.append(s,b);host.appendChild(r);};
+ const tog=(label,k,txt,on,top)=>{const r=document.createElement('div');r.className='opt';const s=document.createElement('span');s.textContent=label;const b=document.createElement('button');const f=()=>{b.textContent=txt(SET[k]);b.setAttribute('aria-pressed',!!SET[k]);};f();
+  b.onclick=e=>{e.currentTarget.blur();SET[k]=SET[k]?SET[k]-1:top||1;f();saveSet();on&&on();};r.append(s,b);host.appendChild(r);};
  const pct=x=>Math.round(x*100)+'%';
  tog('Music','mus',x=>x?'On':'Off',()=>{aInit();applyVol();});
  slider('Music volume','mv',0,1,.05,pct,applyVol);slider('Effects volume','sv',0,1,.05,pct,applyVol);
- slider('Look sensitivity','sens',.3,2.5,.05,x=>x.toFixed(2)+'×');tog('Invert look','inv',x=>x?'On':'Off');tog('Aim assist (touch and controller)','assist',x=>x?'On':'Off');}
+ slider('Look sensitivity','sens',.3,2.5,.05,x=>x.toFixed(2)+'×');tog('Invert look','inv',x=>x?'On':'Off');tog('Lock-on when aiming','lock',x=>x>1?'Aliens and players':x?'Aliens only':'Off',null,2);}
 settingsUI();
 // where the hit came from: a red arc around the crosshair that points at the shooter
 let dmgDirT=0;
@@ -3232,7 +3232,7 @@ let beatT=0;
 function updFeel(dt){const low=started&&!ko&&hp<35;document.documentElement.classList.toggle('lowhp',low);
  if(low&&(beatT-=dt)<=0){beatT=hp<18?.62:.9;sfx.heart();}updMusic();}
 /* ---------- aiming down the sights, critical hits and gun levels ---------- */
-// hold the right mouse button or LT, or tap Aim: the view zooms, the gun comes up to your eye, you turn and walk slower
+// hold the right mouse button or LT, or tap Aim: the view zooms and locks onto a target, the gun comes up to your eye, you walk slower
 const AIM_Z={blaster:1.5,scatter:1.3,rail:3,cryo:1.6,grav:1.25,bubble:1.3,blink:1.7,party:1.2,burst:2.1,fwork:1.5};
 let aimMouse=false,aimBtn=false,aimPad=false,aimK=0,aimZ=1.5,aimOnT=null,critT=0;
 const baseFov=()=>innerWidth<innerHeight?84:70;
@@ -3248,7 +3248,7 @@ addEventListener('mouseup',e=>{if(e.button===0)btn.fire=false;else if(e.button==
 addEventListener('blur',aimOff);
 addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.repeat||!canAim()||e.target&&e.target.tagName==='INPUT')return;aimBtn=!aimBtn;aimBtnShow();});
 // looking around slows down by about as much as the view zooms
-{const t0=turn;turn=function(dx,dy){const k=1/(1+(aimZ-1)*aimK*.9);t0(dx*k,dy*k);};}
+{const t0=turn;turn=function(dx,dy){if(lockT){lockLook(dx,dy);return;}const k=1/(1+(aimZ-1)*aimK*.9);t0(dx*k,dy*k);};}
 function setFov(f){if(Math.abs(camera.fov-f)<.01)return;camera.fov=farCam.fov=f;camera.updateProjectionMatrix();farCam.updateProjectionMatrix();}
 const _aimP=new V3(),_aimE=new THREE.Euler();
 let aimHtml='';
@@ -3259,7 +3259,7 @@ function updAim(dt){const want=aimWant(),k=WEAPONS[curW].k;if(!want&&aimBtn&&(!s
  const b=baseFov();setFov(aimK?Math.atan(Math.tan(b*PI/360)/(1+(aimZ-1)*aimK))*360/PI:b);
  const h=aimK>.5?(k==='rail'?'scope':'aim'):'';if(h!==aimHtml){document.documentElement.classList.remove('aim','scope');if(h)document.documentElement.classList.add('aim',h);aimHtml=h;}
  critT-=dt;$('cross').classList.toggle('crit',critT>0);
- if(want)aimHelp(dt);
+ updLock(dt,want);
  for(let i=shotQ.length-1;i>=0;i--){const s=shotQ[i];if((s.t-=dt)>0)continue;shotQ.splice(i,1);
   if(s.mine){if(!canAim()&&hbOpen===false)continue;const{o,d}=aimRay();muzzleFlash.material.opacity=1;kick=Math.max(kick,.7);spawnBolt(o,d,s.col,true,s.P);sfx.laser(.8);}else spawnBolt(s.o,s.d,s.col,false,s.P);}}
 // the gun moves from the hip up to the middle of the view; the rail lance hides behind its scope
@@ -3267,12 +3267,39 @@ function aimPose(){if(!gunM)return;const k=aimK*aimK*(3-2*aimK);
  gunM.rotation.set(0,.26*(1-k),-.05*(1-k),'YXZ');muzzle.position.copy(gunM.userData.muzzle).applyEuler(_aimE.set(0,.26*(1-k),-.05*(1-k),'YXZ'));muzzleFlash.position.copy(muzzle.position);
  if(!k)return;const s=gun.position;s.x+=(0-s.x)*k;s.y+=(-.128+(s.y-GUN_REST.y)*.35-s.y)*k;s.z+=(-.5+kick*.05-s.z)*k;gun.rotation.x*=1-.75*k;
  hands.position.y-=.2*k;if(WEAPONS[curW].k==='rail'&&aimK>.8)gun.visible=false;}
-// touch and controllers: while aiming, the view leans gently onto the alien nearest the crosshair (never onto players)
-function aimHelp(dt){if(!SET.assist||!(TOUCH||gpOn)||!aliens.length||aimK<.4)return;let best=null,ba=.13;
- const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
- for(const a of aliens){if(a.dead)continue;const dx=a.x-cx,dy=alMid(a)-cy,dz=a.z-cz,h=Math.hypot(dx,dz);if(h>70||h<1.5)continue;
-  let y=Math.atan2(-dx,-dz)-pl.yaw;y=Math.atan2(Math.sin(y),Math.cos(y));const p=Math.atan2(dy,h)-pl.pitch,e=Math.hypot(y,p);if(e<ba){ba=e;best=[y,p];}}
- if(best){const k=Math.min(1,dt*3.2)*(1-ba/.13*.5);pl.yaw+=best[0]*k;pl.pitch=cl(pl.pitch+best[1]*k,-1.5,1.5);}}
+/* lock-on: while you aim, the view snaps to the target nearest the crosshair and stays on it, a little ahead when it moves.
+   Flick the view to change target. Aliens come first; other players only when no aliens are in view, and never in Survival */
+const LOCK_CONE=.55,LOCK_R=85;let lockT=null,lockOn=false,lockLost=0,lockWait=0,lockLos=0,flX=0,flY=0,lockTold=false;
+const lk_lp=new V3(),lk_lq=new V3(),lk_lv=new V3(),lk_lo=new V3(),lk_ld=new V3();
+const lockAlive=t=>t.a?!t.a.dead&&aliens.includes(t.a):remote.get(t.id)===t.r&&t.r.vis&&!t.r.d.ko;
+// eyes of an alien, chest of a player
+function lockPos(t,o){if(t.a){const a=t.a,s=AT[a.ty].s;return o.set(a.x-Math.sin(a.yaw)*.62*s,a.y+1.03*s+a.bubY,a.z-Math.cos(a.yaw)*.62*s);}
+ const g=t.r.av.g;return world==='orbit'?o.set(0,.9,0).applyQuaternion(g.quaternion).add(g.position):o.copy(g.position).setY(g.position.y+1.15);}
+function lockEye(dt){return lk_lo.copy(camera.position).addScaledVector(pl.v,dt);}
+function lockErr(p){const dx=p.x-lk_lo.x,dy=p.y-lk_lo.y,dz=p.z-lk_lo.z,h=Math.hypot(dx,dz);let y=Math.atan2(-dx,-dz)-pl.yaw;y=Math.atan2(Math.sin(y),Math.cos(y));return{y,p:Math.atan2(dy,h)-pl.pitch,d:Math.hypot(h,dy)};}
+function lockSees(t){lockPos(t,lk_lq);const d=lk_ld.copy(lk_lq).sub(lk_lo),L=d.length();d.normalize();return rayLen(lk_lo.clone(),d.clone(),L)>=L-(t.a?1.2*AT[t.a.ty].s:.7);}
+// the best target in view; with a flick, the nearest one on that side of the old target
+function lockFind(fy,fp,old){const C=[],flick=fy||fp,add=t=>{const e=lockErr(lockPos(t,lk_lp)),a=Math.hypot(e.y,e.p);if(e.d>LOCK_R||e.d<.8||a>LOCK_CONE*(flick?1.6:1))return;if(flick&&(e.y*fy+e.p*fp<=.3*a*Math.hypot(fy,fp)||a<.02))return;C.push({t,a});};
+ for(const a of aliens)if(!a.dead&&!(old&&old.a===a))add({a});
+ if(!C.length&&SET.lock>1&&!WV.on)for(const[id,r]of remote)if(r.vis&&!r.d.ko&&!(old&&old.id===id))add({r,id});
+ C.sort((x,y)=>x.a-y.a);for(const c of C.slice(0,5))if(lockSees(c.t))return c.t;return null;}
+function lockSet(t){lockT=t;lockOn=false;lockLost=0;lockLos=.2;flX=flY=0;if(t){t.p=lockPos(t,new V3());t.v=new V3();sfx.ping(1.5);if(!lockTold){lockTold=true;toast('Locked on. Flick the view to change target.',2200);}}}
+function lockLook(dx,dy){flX-=dx*SET.sens;flY-=dy*SET.sens*(SET.inv?-1:1);}
+function updLock(dt,want){if(lockWait>0)lockWait-=dt;if(!want||!SET.lock){if(lockT)lockSet(null);lockMark();return;}
+ lockEye(dt);
+ if(lockT&&!lockAlive(lockT)){lockSet(null);lockWait=.18;}
+ if(lockT&&(lockLos-=dt)<=0){lockLos=.2;if(lockSees(lockT))lockLost=0;else if((lockLost+=.2)>.7){lockSet(null);lockWait=.3;}}
+ if(lockT&&Math.hypot(flX,flY)>.15){const n=lockFind(flX,flY,lockT);if(n){lockSet(n);lockWait=.3;}else{const y=flX,p=flY;lockSet(null);lockWait=.9;pl.yaw+=y;pl.pitch=cl(pl.pitch+p,-1.5,1.5);}}
+ flX*=Math.exp(-dt*3);flY*=Math.exp(-dt*3);
+ if(!lockT&&lockWait<=0){const n=lockFind(0,0,null);if(n)lockSet(n);else lockWait=.12;}
+ const t=lockT;if(t){lockPos(t,lk_lp);if(dt>1e-4){lk_lv.copy(lk_lp).sub(t.p).divideScalar(dt);if(lk_lv.length()>30)lk_lv.set(0,0,0);t.v.lerp(lk_lv,Math.min(1,dt*9));}t.p.copy(lk_lp);
+  const P=PROJ[WEAPONS[curW].k],d=lk_lp.distanceTo(lk_lo);if(d>LOCK_R*1.2){lockSet(null);}else{if(P)lk_lp.addScaledVector(t.v,Math.min(.8,d/P.spd));
+   const e=lockErr(lk_lp),a=Math.hypot(e.y,e.p);if(a<.025)lockOn=true;const k=lockOn?Math.min(1,dt*45):1-Math.exp(-dt*17);pl.yaw+=e.y*k;pl.pitch=cl(pl.pitch+e.p*k,-1.5,1.5);}}
+ lockMark();}
+let lockShown='';
+function lockMark(){const el=$('lock'),t=lockT,s=t?(lockOn?'on':'go'):'';if(s!==lockShown){lockShown=s;el.hidden=!s;el.classList.toggle('on',s==='on');}if(!t)return;
+ lk_lq.copy(t.p).applyMatrix4(camera.matrixWorldInverse);if(lk_lq.z>-.1){el.style.visibility='hidden';return;}el.style.visibility='';const f=1/Math.tan(camera.fov*PI/360),z=-lk_lq.z,sz=cl((t.a?1.5*AT[t.a.ty].s:1.5)*f/z*innerHeight*.5,34,innerHeight*.5);
+ el.style.width=el.style.height=sz+'px';el.style.transform=`translate(${(lk_lq.x*f/camera.aspect/z*.5+.5)*innerWidth}px,${(-lk_lq.y*f/z*.5+.5)*innerHeight}px) translate(-50%,-50%)`;const n=t.r?t.r.d.n:'';if(el.firstChild.textContent!==n)el.firstChild.textContent=n;}
 
 /* critical hits: an alien's eyes take more damage */
 const CRIT=1.6;
@@ -4137,7 +4164,7 @@ function remindList(t){const L=[],used=new Set(),at=(d,h,m)=>{const x=new Date(t
  put(new Date(2026,11,31,18,0).getTime(),'2027 is hours away','Be in the game at midnight for the fireworks.');
  put(new Date(2027,0,1,11,0).getTime(),'Happy New Year 2027','Three New Year gifts are waiting for you.');
  const S=[];S.push(['A gift is waiting',CAR.gf>1?`You have ${CAR.gf} gifts to open. One could be a new sidekick.`:'Open it to see if a new sidekick is inside.']);
- S.push(['Try aiming','Line up an alien’s eyes with the Nova rifle for a critical hit.']);
+ S.push(['Try the new lock-on','Tap Aim and your gun stays on the nearest alien.']);
  if(CAR.on)S.push([`${SIDES[CAR.on].n} is ready to go`,'Your sidekick is waiting on the ship.']);else S.push(['Your crew is one short','Open a gift to find a sidekick.']);
  if(CAR.story<STORY.length)S.push([`Mission ${CAR.story+1}: ${STORY[CAR.story].n}`,'The next lantern is waiting for you.']);
  S.push(['Hold the beacon',CAR.st.best?`Your best is wave ${CAR.st.best}. Can you beat it?`:'See how many waves you can survive.']);
