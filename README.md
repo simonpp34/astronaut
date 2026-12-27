@@ -18,9 +18,9 @@ The Android app can also send a reminder to play, at most one a day and only if 
 
 ## Controls
 
-- **Computer:** WASD move · mouse look · click fire · hold right click (or Z) to aim · Space jump / up · Shift run / down · E use · M navigate · Q wave · R opens the weapons, 1–0 picks one · V cockpit or outside view · T chat
+- **Computer:** WASD move · mouse look · click fire · hold right click (or Z) to aim · Space jump / up · Shift run / down · C crouch · E use · M navigate · Q wave · R opens the weapons, 1–0 picks one · V cockpit or outside view · T chat
 - **Phone and tablet:** left thumb moves, right thumb looks, on-screen buttons for the rest (tap Aim to lock on, tap the weapon button and the guns pop up, tap the speech bubble to chat)
-- **Controller:** left stick move · right stick look · RT fire · A jump · B down · X use · Y navigate · LB/RB weapons · LT aim (boost while flying or driving)
+- **Controller:** left stick move · right stick look · RT fire · A jump · B crouch / down · X use · Y navigate · LB/RB weapons · LT aim (boost while flying or driving)
 
 ## Playing together
 

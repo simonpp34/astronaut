@@ -889,6 +889,9 @@ function poseAvatar(a,o){const sw=o.float?0:Math.sin(o.ph)*.65*Math.min(1,o.sp/3
  else{a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.kneeL.rotation.x=-Math.max(0,-sw)*1.1-.05;a.kneeR.rotation.x=-Math.max(0,sw)*1.1-.05;a.armL.rotation.set(-sw*.8,0,-.08);a.elbL.rotation.x=.25;}
  a.armR.rotation.set(o.ko?0:PI/2+o.pt,0,0);a.elbR.rotation.x=0;
  if(o.wave){a.armL.rotation.set(0,0,-2.6-Math.sin(o.t*12)*.35);a.elbL.rotation.x=0;}
+ // crouched: hips drop, knees bend, feet stay on the ground
+ const c=a.crK=(a.crK||0)+((o.cr&&!o.ko&&!o.float?1:0)-(a.crK||0))*.22;if(c>.01){a.legL.rotation.x=lerp(a.legL.rotation.x,1.25+sw*.35,c);a.legR.rotation.x=lerp(a.legR.rotation.x,.75-sw*.35,c);a.kneeL.rotation.x=lerp(a.kneeL.rotation.x,-1.75,c);a.kneeR.rotation.x=lerp(a.kneeR.rotation.x,-1.75,c);}
+ a.body.position.y=-.36*c;
  a.head.rotation.x=cl(-o.pt*.5,-.5,.5);a.body.rotation.x=o.float?.12:0;if(a.rig)a.rig();}
 
 /* ---------- wardrobe preview ---------- */
@@ -932,6 +935,9 @@ function rigAvatar(st,name,preview){const S=SUITM[st.m],src=S&&S.f?SUITSRC[S.f]:
  const P=(x,y)=>new V3(x*H,y*H,0);
  const jt={hip:P(0,J.hip[1]),neck:P(0,J.neck),top:P(0,1),thL:P(-J.hip[0],J.hip[1]),thR:P(J.hip[0],J.hip[1]),knL:P(-J.hip[0],J.knee),knR:P(J.hip[0],J.knee),ftL:P(-J.hip[0],0),ftR:P(J.hip[0],0),
   shL:P(-J.sh[0],J.sh[1]),shR:P(J.sh[0],J.sh[1]),elL:P(-J.el[0],J.el[1]),elR:P(J.el[0],J.el[1]),wrL:P(-J.wr[0],J.wr[1]),wrR:P(J.wr[0],J.wr[1])};
+ // some suits hold their arms bent forward: find how far forward each elbow and wrist really is
+ for(const n of['elL','elR','wrL','wrR']){const j=jt[n],r=.045*H,zs=[];for(const q of keep){const p=q.p;for(let i=0;i<p.length;i+=3)if(Math.abs((p[i]-cx)*k-j.x)<r&&Math.abs((p[i+1]-y0)*k-j.y)<r)zs.push((p[i+2]-cz)*k);}
+  if(zs.length>12){zs.sort((a,b)=>a-b);j.z=(zs[zs.length*.1|0]+zs[zs.length*.9|0])/2;}}
  const hand=s=>jt['wr'+s].clone().addScaledVector(jt['wr'+s].clone().sub(jt['el'+s]),.55);
  // bones, all unrotated in the bind pose
  const B={},mk=(n,par,at)=>{const b=new THREE.Bone();b.name=n;b.position.copy(at);if(par){b.position.sub(B[par].userData.at);B[par].add(b);}b.userData.at=at.clone();B[n]=b;return b;};
@@ -1697,7 +1703,7 @@ function resetPerks(){Object.assign(PK,{dmg:1,cd:1,mv:1,arm:1,jet:0,boom:0,vamp:
 const fuelCap=()=>fuelMax+PK.jet;
 
 /* ---------- player ---------- */
-const PH=1.75,PR=.3,EPS=1e-4;
+const PR=.3,EPS=1e-4,PH0=1.75,PHC=1.15;let PH=PH0;
 const pl={p:new V3(0,2.2,1.5),v:new V3(),yaw:0,pitch:0,ground:false};
 let nearCols=[],stepOK=false;const nearAt=new V3(1e9,0,0);
 function refreshNear(force){if(!force&&Math.abs(pl.p.x-nearAt.x)<4&&Math.abs(pl.p.z-nearAt.z)<4)return;nearAt.copy(pl.p);const x=pl.p.x,z=pl.p.z;nearCols=cols.filter(b=>b.x1>x-12&&b.x0<x+12&&b.z1>z-12&&b.z0<z+12);}
@@ -1715,6 +1721,14 @@ function moveV(d){if(!d)return;const p=pl.p;p.y+=d;
 function depen(){const p=pl.p;for(const b of nearCols){if(!hit(b,p.x,p.y,p.z))continue;
   const pen=[[b.x1-(p.x-PR),'x',1],[(p.x+PR)-b.x0,'x',-1],[b.z1-(p.z-PR),'z',1],[(p.z+PR)-b.z0,'z',-1],[b.y1-p.y,'y',1],[(p.y+PH)-b.y0,'y',-1]];
   let m=pen[0];for(const q of pen)if(q[0]<m[0])m=q;p[m[1]]+=m[2]*(m[0]+EPS);}}
+// crouching: lower, slower and a smaller target. You only stand up again where there is room
+let crouch=false,crK=0;
+const canCrouch=()=>started&&G>0&&!swimming&&!piloting&&!drv&&!ko&&!busy&&!menuOpen&&!panelOpen&&!PHO.on&&(pl.ground||airT<.3);
+function headroom(){const p=_p0.copy(pl.p);if(shipXf&&shipVis)toShipP(p);const h=PH;PH=PH0;const b=nearCols.some(c=>hit(c,p.x,p.y+.02,p.z));PH=h;return!b;}
+function crouchSet(on){if(on===crouch)return true;if(!on&&PH<PH0&&!headroom()){toast('No room to stand up here.',1500);return false;}crouch=on;PH=on?PHC:PH0;padKey='';return true;}
+function crouchTap(){if(crouch){if(started&&!menuOpen&&!panelOpen)crouchSet(false);return true;}if(!canCrouch())return false;crouchSet(true);sfx.step();return true;}
+function updCrouch(dt){if(crouch&&(!started||!G||swimming||piloting||drv||ko||busy||airT>.6)){crouch=false;PH=PH0;padKey='';}
+ crK+=((crouch?1:0)-crK)*Math.min(1,dt*11);if(Math.abs(crK-(crouch?1:0))<.004)crK=crouch?1:0;}
 // the cabin is airtight: you only get in or out through the open airlock at the back
 const _p0=new V3();const viaDoor=p=>hatchP>.97&&Math.abs(p.x)<1.25&&p.z>7.3;
 const _lp=new V3();
@@ -1727,12 +1741,13 @@ let fuel=2.5,airT=0,jetting=false,lastJet=0,started=false,menuOpen=false,busy=fa
 const K={},btn={jump:false,down:false,fire:false},joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,lx:0,ly:0};
 const _pv2=new V3(),_pg=new V3();
 function updatePlayer(dt){
+ updCrouch(dt);
  const live=started&&!menuOpen&&!busy&&!ko&&!panelOpen&&!PHO.on;
  if(piloting){pl.p.copy(SEAT);if(shipXf)fromShipP(pl.p);pl.v.set(0,0,0);pl.ground=false;jetting=false;swimming=false;return;}
  if(drv){jetting=false;swimming=false;return;}
  let ix=0,iy=0,jumpH=false,downH=false,run=false;
  if(live){ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+joy.x;iy=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l;}
-  jumpH=!!(K.Space||btn.jump);downH=!!(K.KeyC||K.ShiftLeft||K.ShiftRight||btn.down);run=!!(K.ShiftLeft||K.ShiftRight)||Math.hypot(joy.x,joy.y)>.93;}
+  jumpH=!!(K.Space||btn.jump);if(crouch&&jumpH&&!crouchSet(false))jumpH=false;downH=!!(K.KeyC||K.ShiftLeft||K.ShiftRight||btn.down);run=!!(K.ShiftLeft||K.ShiftRight)||Math.hypot(joy.x,joy.y)>.93;}
  const v=pl.v,cy=Math.cos(pl.yaw),sy=Math.sin(pl.yaw),p=pl.p;
  const wasG=pl.ground,wasSwim=swimming;stepOK=wasG||airT<.12;pl.ground=false;swimming=false;jetting=false;
  const liq=cfg.liq,inLiq=cfg.sea!=null&&p.y<cfg.sea-1.15;
@@ -1752,7 +1767,7 @@ function updatePlayer(dt){
   if((splashT-=dt)<0&&Math.hypot(v.x,v.z)>1){splashT=.7;sfx.swim();}
  }else{
   const wade=cfg.sea!=null&&p.y<cfg.sea-.2&&liq!=='lava'?.65:1;
-  const heavy=G>9.81?Math.sqrt(9.81/G):1,spd=(run?5.6:3.2)*heavy*wade*evSpd*mvUp*PK.mv*aimMv*sideMv,tx=(-sy*iy+cy*ix)*spd,tz=(-cy*iy-sy*ix)*spd;
+  const heavy=G>9.81?Math.sqrt(9.81/G):1,spd=(crouch?1.75:run?5.6:3.2)*heavy*wade*evSpd*mvUp*PK.mv*aimMv*sideMv,tx=(-sy*iy+cy*ix)*spd,tz=(-cy*iy-sy*ix)*spd;
   const acc=wasG?11*cl(Math.sqrt(G/9.81)+.35,.5,1):(G<3?2.4:1.3),k=Math.min(1,acc*dt);
   v.x+=(tx-v.x)*k;v.z+=(tz-v.z)*k;
   if(wasG){airT=0;fuel=Math.min(fuelCap(),fuel+dt*.9);}else airT+=dt;
@@ -1853,7 +1868,7 @@ function throughHull(a,b,nOut){if(!shipVis||shipAnim)return false;_bl.copy(a);_b
 function bounce(b,n,col){b.d.addScaledVector(n,-2*b.d.dot(n)).normalize();b.n++;if(b.grav){b.v.reflect(n).multiplyScalar(.55);}b.life=Math.max(b.life,1.6);b.g.quaternion.setFromUnitVectors(ZAX,b.d);
  if(b.n<=b.maxB&&(pingT<=0)){pingT=.05;const dist=b.p.distanceTo(camera.position);sfx.ping(cl(6/(3+dist),.02,.5));}
  if(b.n%3===1)spark(b.p,col,.7);}
-function hitAvatar(r,p){const a=r.av.g.position;if(r.d.w==='orbit'){_bd.set(0,.9,0).applyQuaternion(r.av.g.quaternion).add(a);return _bd.distanceTo(p)<.62;}return p.y>a.y-.05&&p.y<a.y+1.95&&Math.hypot(p.x-a.x,p.z-a.z)<.46;}
+function hitAvatar(r,p){const a=r.av.g.position;if(r.d.w==='orbit'){_bd.set(0,.9,0).applyQuaternion(r.av.g.quaternion).add(a);return _bd.distanceTo(p)<.62;}return p.y>a.y-.05&&p.y<a.y+(r.d.cr?1.35:1.95)&&Math.hypot(p.x-a.x,p.z-a.z)<.46;}
 function updBolts(dt){pingT-=dt;
  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];let dead=false;b.age+=dt;
   if(b.grav){b.v.y-=(G||0)*dt;b.spd=b.v.length();b.d.copy(b.v).normalize();}
@@ -1865,7 +1880,7 @@ function updBolts(dt){pingT-=dt;
    if(b.mine)for(const[id,r]of remote){if(!r.vis||r.d.ko)continue;if(hitAvatar(r,b.p)){dead=true;if(b.end==='boom')hitNet(id,30,b.d,null,2);if(b.end)boltEnd(b);else hitNet(id,b.dmg,b.d,b.fx,b.k==='scatter'?1.5:1);spark(b.p,b.col,2);break;}}
    if(!dead&&b.mine&&aliens.length){const al=alienAt(b.p);if(al){dead=true;if(b.end)boltEnd(b);else alienHurt(al,b.dmg>0?b.dmg*gunUp(b.k)*critAt(al,b.p):0,b.d,b.fx);spark(b.p,b.col,2);}}
    if(dead)break;
-   if(b.mine&&b.dmg>0&&!b.fx&&b.n>0&&b.age>.12&&!ko&&invT<=0&&b.p.y>pl.p.y-.05&&b.p.y<pl.p.y+1.9&&Math.hypot(b.p.x-pl.p.x,b.p.z-pl.p.z)<.4&&(G||b.p.distanceTo(_bpl.copy(pl.p).setY(pl.p.y+.9))<.6)){dead=true;spark(b.p,b.col,2);hurt(b.dmg,'self');pl.v.addScaledVector(b.d,G?2:3);break;}
+   if(b.mine&&b.dmg>0&&!b.fx&&b.n>0&&b.age>.12&&!ko&&invT<=0&&b.p.y>pl.p.y-.05&&b.p.y<pl.p.y+1.9-.6*crK&&Math.hypot(b.p.x-pl.p.x,b.p.z-pl.p.z)<.4&&(G||b.p.distanceTo(_bpl.copy(pl.p).setY(pl.p.y+.9))<.6)){dead=true;spark(b.p,b.col,2);hurt(b.dmg,'self');pl.v.addScaledVector(b.d,G?2:3);break;}
    // ground, water and lava
    const gh=groundAt(b.p.x,b.p.z);
    if(b.p.y<gh){b.p.copy(_bq);const e=.6;_bn.set(groundAt(b.p.x-e,b.p.z)-groundAt(b.p.x+e,b.p.z),2*e,groundAt(b.p.x,b.p.z-e)-groundAt(b.p.x,b.p.z+e));if(!Number.isFinite(_bn.x+_bn.z)||_bn.x*_bn.x+_bn.z*_bn.z>1e6)_bn.set(0,1,0);bounce(b,_bn.normalize(),b.col);continue;}
@@ -2445,7 +2460,7 @@ const canBite=()=>started&&!ko&&!busy&&!inside()&&!(drv&&drv.fly);
 const _gp=new V3();
 function updGlobs(dt){for(let i=globs.length-1;i>=0;i--){const g=globs[i];_gp.copy(g.s.position);g.v.y-=3*dt;g.s.position.addScaledVector(g.v,dt);const p=g.s.position;let end=(g.t-=dt)<0||p.y<groundAt(p.x,p.z);
   if(!end)for(const c of nearCols)if(boxNormal(c,_gp,p,_bn)){end=true;break;}
-  if(!end&&canBite()&&p.y>pl.p.y-.4&&p.y<pl.p.y+2.2&&Math.hypot(p.x-pl.p.x,p.z-pl.p.z)<.75){end=true;const l=g.v.length();hurt(g.dmg,'alien',[g.v.x/l,.2,g.v.z/l],null,.8);}
+  if(!end&&canBite()&&p.y>pl.p.y-.4&&p.y<pl.p.y+2.2-.65*crK&&Math.hypot(p.x-pl.p.x,p.z-pl.p.z)<.75){end=true;const l=g.v.length();hurt(g.dmg,'alien',[g.v.x/l,.2,g.v.z/l],null,.8);}
   if(end){spark(p,0xa8ff3a,2);dropObj(g.s);globs.splice(i,1);}}}
 function spitAt(a,tx,ty,tz,spread,big){const s=AT[a.ty].s,ox=a.x-Math.sin(a.yaw)*1.1*s,oz=a.z-Math.cos(a.yaw)*1.1*s,oy=a.y+1.05*s,sp=big?22:17,d=Math.hypot(tx-ox,tz-oz)||1,t=d/sp,yw=Math.atan2(tx-ox,tz-oz)+(spread||0);
  foeFx({y:0,b:big?1:0,o:[r2(ox),r2(oy),r2(oz)],d:[r2(Math.sin(yw)*sp),r2((ty-oy)/t+1.5*t),r2(Math.cos(yw)*sp)]});}
@@ -2460,7 +2475,7 @@ function foeTargets(reach){foeT.length=0;if(reach)foeT.push(pl.p);if(netMode)for
 function alienThink(a,T,dt){let want=0,tg=null,td=1e9;for(const p of foeT){const d=Math.hypot(p.x-a.x,p.z-a.z);if(d<td){td=d;tg=p;}}
  a.agro=(a.agro||0)-dt;
  // in a defence the beacon draws them in, until someone comes close or shoots them
- const bc=WV.on&&WV.bc,see=WV.on?(bc?(a.agro>0?60:T.spit?26:13):1e9):38;
+ const bc=WV.on&&WV.bc,see=WV.on?(bc?(a.agro>0?60:T.spit?26:13):1e9):a.agro>0?60:38-20*crK;
  if(tg&&td>see)tg=null;
  let gx,gz,gd,isB=false;if(tg){gx=tg.x;gz=tg.z;gd=td;}else if(bc){gx=WV.bx;gz=WV.bz;gd=Math.hypot(gx-a.x,gz-a.z);isB=true;}
  if(T.boss&&(tg||isB))return queenThink(a,T,dt,gx,gz,gd,tg);
@@ -2701,8 +2716,8 @@ function todText(){if(cfg.space)return'';const h=Math.floor(tod*24),m=Math.floor
 let lastPrompt='';
 function setPrompt(s){if(s===lastPrompt)return;lastPrompt=s;const p=$('prompt');if(s)p.textContent=s;p.classList.toggle('on',!!s);}
 let padKey='';
-function renderPad(){const sc=drv&&drv.fly,st=sc?(world==='orbit'?'so':'sp'):drv?'d':piloting?'p':world==='orbit'?'o':'g',k=st+(G?1:0)+(ko?1:0);if(k===padKey)return;padKey=k;
- $('bJump').textContent=sc?(world==='orbit'?'Boost':'Up'):piloting||drv?'Boost':G?'Jump':'Up';$('bDown').textContent=sc?'Down':piloting?'Leave':drv?'Brake':'Down';$('bLight').textContent=piloting||drv?'View':'Light';$('bAim').classList.toggle('off',piloting||!!drv);$('bDown').classList.toggle('on',sc?world!=='orbit':piloting||!!drv||!G);$('bFire').classList.toggle('off',(piloting||!!drv)&&world!=='orbit');}
+function renderPad(){const sc=drv&&drv.fly,st=sc?(world==='orbit'?'so':'sp'):drv?'d':piloting?'p':world==='orbit'?'o':'g',sw=st==='g'&&swimming,k=st+(G?1:0)+(ko?1:0)+(sw?'s':'')+(crouch?'c':'');if(k===padKey)return;padKey=k;
+ $('bJump').textContent=sc?(world==='orbit'?'Boost':'Up'):piloting||drv?'Boost':G?'Jump':'Up';$('bDown').textContent=sc?'Down':piloting?'Leave':drv?'Brake':st==='g'&&G&&!sw?crouch?'Stand':'Crouch':'Down';$('bDown').classList.toggle('low',crouch);$('bLight').textContent=piloting||drv?'View':'Light';$('bAim').classList.toggle('off',piloting||!!drv);$('bDown').classList.toggle('on',sc?world!=='orbit':true);$('bFire').classList.toggle('off',(piloting||!!drv)&&world!=='orbit');}
 
 /* ---------- navigation menu ---------- */
 const aboardNow=()=>shipVis&&!shipAnim&&inside();
@@ -2890,7 +2905,7 @@ function endP(e){if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;joyEl.style.
 canvas.addEventListener('pointerup',endP);canvas.addEventListener('pointercancel',endP);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function hold(id,key,tap){const b=$(id),on=e=>{e.preventDefault();if(tap&&tap())return;btn[key]=true;b.style.transform='scale(.93)';if(key==='fire')fire();},off=()=>{btn[key]=false;b.style.transform='';};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,off));}
-hold('bJump','jump');hold('bDown','down',()=>{if(piloting){leaveSeat();return true;}});hold('bFire','fire');
+hold('bJump','jump');hold('bDown','down',()=>{if(piloting){leaveSeat();return true;}return crouchTap();});hold('bFire','fire');
 $('bUse').addEventListener('click',use);{const b=$('bUse');b.addEventListener('pointerdown',()=>{btn.use=true;});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{btn.use=false;}));}
 $('bLight').addEventListener('click',e=>{e.currentTarget.blur();if(piloting||drv)viewToggle();else toggleTorch();});
 function toggleTorch(){torchMode=torchMode===1?2:torchMode===2?1:(torch.intensity>0?2:1);toast(torchMode===1?'Helmet light on':'Helmet light off',1400);sfx.beep();}
@@ -2906,6 +2921,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyE'||e.code==='Enter')use();
  if(e.code==='KeyM')openNav();
  if(e.code==='KeyQ')wave();
+ if(e.code==='KeyC')crouchTap();
  if(e.code==='KeyF')toggleTorch();
  if(e.code==='KeyL')land();});
 addEventListener('keyup',e=>{K[e.code]=false;});
@@ -3006,7 +3022,7 @@ for(const t of['keydown','pointerdown','wheel','touchstart'])addEventListener(t,
 addEventListener('pointermove',e=>{if(e.movementX||e.movementY||e.pointerType!=='mouse')lastAct=performance.now();},{passive:true,capture:true});
 let gpOn=false,gpPrev=[],gpStick=false,gpNavT=0,gpHeld={};
 const GP_DZ=.17,gpAx=v=>Math.abs(v)<GP_DZ?0:Math.sign(v)*(Math.abs(v)-GP_DZ)/(1-GP_DZ);
-const GP_KEYS='Controller: left stick move · right stick look · RT fire · A jump / up · B down · X use · Y navigate · LB RB or View weapons · LT aim / boost · D-pad up wave · R3 light or camera';
+const GP_KEYS='Controller: left stick move · right stick look · RT fire · A jump / up · B crouch / down · X use · Y navigate · LB RB or View weapons · LT aim / boost · D-pad up wave · R3 light or camera';
 addEventListener('gamepadconnected',e=>{toast(`Controller connected${started?'':'. Press A to start'}.`,4000);});
 addEventListener('gamepaddisconnected',()=>{if(!gpOn)return;gpOn=false;gpHeld={};releaseInputs();document.documentElement.classList.remove('gp');toast('Controller disconnected',2500);});
 function gpDialog(){{const o=overTop();if(o)return $(o);}if(perkL.length)return $('perks');if(hbOpen)return $('hotbar');if(menuOpen)return $('menu');if(panelOpen)return $(panelOpen);if(!started)return $('start');return null;}
@@ -3038,7 +3054,7 @@ function updGamepad(dt){
  // looking: a curve so small movements aim finely
  if(rx||ry){const c=v=>v*Math.abs(v)*.6+v*.4;turn(c(rx)*dt*2.9,c(ry)*dt*2.1);}
  const hold=(i,k,set)=>{if(B[i]!==!!gpHeld[k]){gpHeld[k]=B[i];set(B[i]);}};
- hold(0,'jump',v=>btn.jump=v);hold(2,'use',v=>btn.use=v);hold(1,'down',v=>btn.down=v);hold(6,'run',v=>{if(!v){K.ShiftLeft=false;aimPad=false;}else if(piloting||drv)K.ShiftLeft=true;else aimPad=true;});
+ hold(0,'jump',v=>btn.jump=v);hold(2,'use',v=>btn.use=v);hold(1,'down',v=>{if(v&&crouchTap())return;btn.down=v;});hold(6,'run',v=>{if(!v){K.ShiftLeft=false;aimPad=false;}else if(piloting||drv)K.ShiftLeft=true;else aimPad=true;});
  if(PHO.on){if(dn(7))photoTake();if(dn(1)||dn(3)||dn(9))photoClose();gpPrev=B;return;}
  if(dn(7)){btn.fire=true;gpHeld.fire=true;fire();}else if(up(7)&&gpHeld.fire){btn.fire=false;gpHeld.fire=false;}
  if(dn(2))use();
@@ -3067,7 +3083,7 @@ function updPhoto(dt){if(!PHO.on)return;
  PHO.pos.x+=(-sy*cp*iy+cy*ix)*sp;PHO.pos.y+=(spi*iy+iu)*sp;PHO.pos.z+=(-cy*cp*iy-sy*ix)*sp;
  if(G&&!cfg.space){const gh=groundAt(PHO.pos.x,PHO.pos.z)+.3;if(PHO.pos.y<gh)PHO.pos.y=gh;}
  camera.position.copy(PHO.pos);camera.rotation.set(PHO.pitch,PHO.yaw,0,'YXZ');camera.updateMatrixWorld();
- if(PHO.av&&PHO.av.g.visible)poseAvatar(PHO.av,{ph:0,sp:0,float:!G,pt:0,ko:false,wave:false,t:time});}
+ if(PHO.av&&PHO.av.g.visible)poseAvatar(PHO.av,{ph:0,sp:0,float:!G,pt:0,ko:false,wave:false,t:time,cr:crouch});}
 // the picture: rendered sharper for one frame, then saved
 function photoTake(){if(!PHO.on)return;PHO.shot=true;}
 function photoCapture(){PHO.shot=false;let url='';try{url=renderer.domElement.toDataURL('image/jpeg',.93);}catch(_){}if(!url)return;bump('photo');
@@ -3274,7 +3290,7 @@ const lk_lp=new V3(),lk_lq=new V3(),lk_lv=new V3(),lk_lo=new V3(),lk_ld=new V3()
 const lockAlive=t=>t.a?!t.a.dead&&aliens.includes(t.a):remote.get(t.id)===t.r&&t.r.vis&&!t.r.d.ko;
 // eyes of an alien, chest of a player
 function lockPos(t,o){if(t.a){const a=t.a,s=AT[a.ty].s;return o.set(a.x-Math.sin(a.yaw)*.62*s,a.y+1.03*s+a.bubY,a.z-Math.cos(a.yaw)*.62*s);}
- const g=t.r.av.g;return world==='orbit'?o.set(0,.9,0).applyQuaternion(g.quaternion).add(g.position):o.copy(g.position).setY(g.position.y+1.15);}
+ const g=t.r.av.g;return world==='orbit'?o.set(0,.9,0).applyQuaternion(g.quaternion).add(g.position):o.copy(g.position).setY(g.position.y+(t.r.d.cr?.8:1.15));}
 function lockEye(dt){return lk_lo.copy(camera.position).addScaledVector(pl.v,dt);}
 function lockErr(p){const dx=p.x-lk_lo.x,dy=p.y-lk_lo.y,dz=p.z-lk_lo.z,h=Math.hypot(dx,dz);let y=Math.atan2(-dx,-dz)-pl.yaw;y=Math.atan2(Math.sin(y),Math.cos(y));return{y,p:Math.atan2(dy,h)-pl.pitch,d:Math.hypot(h,dy)};}
 function lockSees(t){lockPos(t,lk_lq);const d=lk_ld.copy(lk_lq).sub(lk_lo),L=d.length();d.normalize();return rayLen(lk_lo.clone(),d.clone(),L)>=L-(t.a?1.2*AT[t.a.ty].s:.7);}
@@ -3400,7 +3416,7 @@ function cleanPres(pr){const a=pr&&pr.a;if(!a||typeof a!=='object')return null;
  if(S&&typeof S==='object'&&Number.isInteger(S.g)&&S.g>=0&&S.g<GALS.length&&(S.at==='orbit'||PLAN[S.at])&&Number.isInteger(S.v))
   sh={g:S.g,at:S.at,ver:cl(S.v,-1,1e9),by:typeof S.b==='string'?S.b.slice(0,80):'',hatch:S.h===1?1:0,c:typeof S.c==='string'?S.c.slice(0,40):'',p:arrN(S.p,3,5e6),q:arrN(S.q,4,1),br:S.br===1?1:0,pf:Number.isInteger(S.pf)?S.pf&7:0,kt:S.kt===1?1:0,bs:Number.isInteger(S.bs)?cl(S.bs,0,1e7):0};
  return{g,w:a.w==='orbit'||PLAN[a.w]?a.w:'orbit',p,q,ab:a.ab===1,y:num(a.y,-100,100),pt:num(a.pt,-2,2),st,sts:stStr(st),n:cleanName(a.n),
-  wv:num(a.wv,0,1e15),j:a.j===1,vh:Array.isArray(a.vh)&&a.vh.length===8&&a.vh.every(Number.isFinite)&&Number.isInteger(a.vh[0])&&a.vh[0]>=0&&a.vh[0]<VEH_T.length?a.vh.map((v,i)=>i?cl(v,-1e4,1e4):v):null,sc:Array.isArray(a.sc)&&(a.sc.length===7||a.sc.length===8)&&a.sc.every(Number.isFinite)&&(a.sc[0]===1||a.sc[0]===2)?a.sc.map((v,i)=>i?cl(v,-5e6,5e6):v):null,wp:Number.isInteger(a.wp)&&a.wp>=0&&a.wp<WEAPONS.length?a.wp:0,fz:a.fz===1,bb:a.bb===1,s:Number.isInteger(a.s)?cl(a.s,0,999):0,sm:typeof a.sm==='string'&&a.sm.length===LANDABLE.length&&/^[A-Za-z0-9_-]+$/.test(a.sm)?a.sm:null,pi:a.pi===1,ko:a.ko===1,hp:num(a.hp,0,100),kx:Number.isInteger(a.kx)?cl(a.kx,0,9999):0,ld:a.ld===1,kk:Array.isArray(a.kk)?a.kk.filter(x=>typeof x==='string'&&x.length<=80).slice(0,30):[],di:typeof a.di==='string'&&/^[a-z0-9]{6,16}$/.test(a.di)?a.di:'',sk:Number.isInteger(a.sk)&&a.sk>0&&a.sk<=SIDE_K.length?a.sk:0,en:cleanWv(a.en),rd:cleanRd(a.rd),rk:Number.isInteger(a.rk)?cl(a.rk,0,RANKS.length-1):0,ev,sh};}
+  wv:num(a.wv,0,1e15),j:a.j===1,vh:Array.isArray(a.vh)&&a.vh.length===8&&a.vh.every(Number.isFinite)&&Number.isInteger(a.vh[0])&&a.vh[0]>=0&&a.vh[0]<VEH_T.length?a.vh.map((v,i)=>i?cl(v,-1e4,1e4):v):null,sc:Array.isArray(a.sc)&&(a.sc.length===7||a.sc.length===8)&&a.sc.every(Number.isFinite)&&(a.sc[0]===1||a.sc[0]===2)?a.sc.map((v,i)=>i?cl(v,-5e6,5e6):v):null,wp:Number.isInteger(a.wp)&&a.wp>=0&&a.wp<WEAPONS.length?a.wp:0,cr:a.cr===1,fz:a.fz===1,bb:a.bb===1,s:Number.isInteger(a.s)?cl(a.s,0,999):0,sm:typeof a.sm==='string'&&a.sm.length===LANDABLE.length&&/^[A-Za-z0-9_-]+$/.test(a.sm)?a.sm:null,pi:a.pi===1,ko:a.ko===1,hp:num(a.hp,0,100),kx:Number.isInteger(a.kx)?cl(a.kx,0,9999):0,ld:a.ld===1,kk:Array.isArray(a.kk)?a.kk.filter(x=>typeof x==='string'&&x.length<=80).slice(0,30):[],di:typeof a.di==='string'&&/^[a-z0-9]{6,16}$/.test(a.di)?a.di:'',sk:Number.isInteger(a.sk)&&a.sk>0&&a.sk<=SIDE_K.length?a.sk:0,en:cleanWv(a.en),rd:cleanRd(a.rd),rk:Number.isInteger(a.rk)?cl(a.rk,0,RANKS.length-1):0,ev,sh};}
 // the shared ship: newer versions win; the pilot (or whoever last touched it) moves it
 function adoptShip(id,d){const S=d.sh;if(!S)return;
  const newer=S.ver>SH.ver||S.ver===SH.ver&&S.by>SH.by;
@@ -3496,7 +3512,7 @@ function updRemote(dt){
   const ab=onboard&&shipVis&&!shipAnim&&(inside()||piloting),pos=_nv.copy(ab?lpos():pl.p);_nq.setFromEuler(_ne.set(0,drv?drv.yaw:pl.yaw,0));
   if(ab){if(shipXf)_nq.premultiply(SXqi);}else if(world==='orbit'){toGlobal(pos);_nq.premultiply(REF.q);}
   const R=world==='orbit'&&!ab?v=>Math.round(v*10)/10:r2;
-  const a={g:gal,w:world,p:[R(pos.x),R(pos.y),R(pos.z)],q:[r3(_nq.x),r3(_nq.y),r3(_nq.z),r3(_nq.w)],pt:r2(pl.pitch),st:stStr(myStyle),c:myStyle.a,n:callSign||'Astronaut',wv:waveAt,j:jetting?1:0,s:myFinds,sm:smStr(),pi:piloting?1:0,ko:ko?1:0,vh:vehPres(),sc:scPres(),ld:ldClaim||netMode==='p2p-host'?1:0,kk:amLeader()?[...kicked].slice(-30):[],di:DID,wp:curW,fz:frozenT>0?1:0,bb:bubbleT>0?1:0,hp:Math.round(hp),kx:myKOs,rk:rankI(),sk:CAR.on?SIDE_K.indexOf(CAR.on)+1:0,ev:evs.slice(),
+  const a={g:gal,w:world,p:[R(pos.x),R(pos.y),R(pos.z)],q:[r3(_nq.x),r3(_nq.y),r3(_nq.z),r3(_nq.w)],pt:r2(pl.pitch),st:stStr(myStyle),c:myStyle.a,n:callSign||'Astronaut',wv:waveAt,j:jetting?1:0,s:myFinds,sm:smStr(),pi:piloting?1:0,ko:ko?1:0,vh:vehPres(),sc:scPres(),ld:ldClaim||netMode==='p2p-host'?1:0,kk:amLeader()?[...kicked].slice(-30):[],di:DID,wp:curW,cr:crouch?1:0,fz:frozenT>0?1:0,bb:bubbleT>0?1:0,hp:Math.round(hp),kx:myKOs,rk:rankI(),sk:CAR.on?SIDE_K.indexOf(CAR.on)+1:0,ev:evs.slice(),
    sh:{g:SH.g,at:SH.at,v:SH.ver,b:SH.by,h:SH.hatch?1:0,c:cfgStr(),br:SH.br,pf:SH.pf,kt:SH.kit,bs:SH.bs}};
   if(ab)a.ab=1;{const en=wvPres(),rd=rdPres();if(en)a.en=en;if(rd)a.rd=rd;}
   if(SH.at==='orbit'&&SH.g===gal){const s=a.sh;s.p=[Math.round(SHIP.p.x*10)/10,Math.round(SHIP.p.y*10)/10,Math.round(SHIP.p.z*10)/10];s.q=[r3(SHIP.q.x),r3(SHIP.q.y),r3(SHIP.q.z),r3(SHIP.q.w)];}
@@ -3517,7 +3533,7 @@ function updRemote(dt){
   const sp=Math.hypot(g.position.x-ox,g.position.z-oz)/Math.max(dt,1e-3);r.ph+=dt*sp*3.2;
   a.body.rotation.z+=((d.ko?-PI/2:0)-a.body.rotation.z)*Math.min(1,dt*6);
   if(r.wt>0)r.wt-=dt;
-  poseAvatar(a,{ph:r.ph,sp,float:d.w==='orbit',pt:d.pt,ko:d.ko,wave:r.wt>0,t:time});
+  poseAvatar(a,{ph:r.ph,sp,float:d.w==='orbit',pt:d.pt,ko:d.ko,wave:r.wt>0,t:time,cr:d.cr&&!d.vh});a.tag.position.y=2.2-.4*a.crK;a.hpBar.position.y=1.98-.4*a.crK;
   if(d.vh){a.legL.rotation.set(1.45,0,.08);a.legR.rotation.set(1.45,0,-.08);a.kneeL.rotation.x=a.kneeR.rotation.x=-1.45;a.armL.rotation.set(1.0,0,-.1);a.elbL.rotation.x=.4;a.armR.rotation.set(1.0,0,.1);a.elbR.rotation.x=.4;if(a.rig)a.rig();}
   // the weapon in their hand, and a block of ice or a bubble when they are caught
   if(a.gunG&&r.wpShown!==d.wp+':'+d.sts){r.wpShown=d.wp+':'+d.sts;for(const c of[...a.gunG.children]){a.gunG.remove(c);disposeObj(c);}const wm=makeWeapon(d.wp,COLS[d.st.a]);wm.rotation.x=-PI/2;wm.position.y=.06;a.gunG.add(wm);}
@@ -4051,7 +4067,7 @@ function updSide(dt){for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];if((b.t
  const l=sideLv(CAR.on);sideMv=sideOn('comet')?1.06+l*.03:1;if(sideShield>0)sideShield-=dt;
  if(!side)return;const vis=!piloting&&!drv&&!(PHO.on&&inside());side.visible=vis;if(!vis){side.userData.fresh=true;return;}
  // beside and ahead of you, a little closer in the cabin; it drifts, bobs and turns to look where you look
- const ins=inside(),sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw),R=(ins?-.85:-1.2)-aimK*(ins?.8:1.1),F=(ins?1.75:2.1)-aimK*.9;_sp.set(pl.p.x+cy*R-sy*F,pl.p.y+1.42+Math.sin(time*2.1)*.07,pl.p.z-sy*R-cy*F);
+ const ins=inside(),sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw),R=(ins?-.85:-1.2)-aimK*(ins?.8:1.1),F=(ins?1.75:2.1)-aimK*.9;_sp.set(pl.p.x+cy*R-sy*F,pl.p.y+1.42-crK*.45+Math.sin(time*2.1)*.07,pl.p.z-sy*R-cy*F);
  if(G&&!ins){const h=groundAt(_sp.x,_sp.z);if(_sp.y<h+.5)_sp.y=h+.5;}
  if(side.userData.fresh||side.position.distanceToSquared(_sp)>400){side.position.copy(_sp);side.userData.fresh=false;}else side.position.lerp(_sp,Math.min(1,dt*(ins||!G?11:7)));
  let tgt=null;const fight=aliens.length&&!ko&&!ins,k=CAR.on;
@@ -4207,7 +4223,7 @@ function frame(now){requestAnimationFrame(frame);
  updVehicles(dt);updScout(dt);updWaves(dt);updAliens(dt);updRaiders(dt);updStory(dt);updCareer(dt);updEngine(dt);updShipXf();updHullView(!shipVis||shipAnim?false:piloting?!outCam():inside());
  updAim(dt);updatePlayer(dt);updStatus(dt);checkAttach();updShipXf();updItems(dt);updHealth(dt);
  shake+=(shakeTo-shake)*Math.min(1,dt*2);
- const eye=piloting?1.74:G>20?1.48:1.62,bobY=G&&pl.ground?(Math.abs(Math.sin(bob))-.5)*.07*Math.min(1,Math.hypot(pl.v.x,pl.v.z)/3):0;
+ const eye=piloting?1.74:(G>20?1.48:1.62)*(1-crK*.37),bobY=G&&pl.ground?(Math.abs(Math.sin(bob))-.5)*.07*Math.min(1,Math.hypot(pl.v.x,pl.v.z)/3):0;
  roll+=((G||piloting?0:Math.sin(time*.5)*.025)+(ko?.5:0)-roll)*Math.min(1,dt*2);
  const sh=shake+(piloting?SHIP.thr*.004:0);
  // seated pilots look along the ship even when it is not my frame

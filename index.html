@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #pad button{width:74px;height:74px;border-radius:50%;padding:0;background:rgba(244,245,248,.85)}
 #pad #bJump{background:var(--acc);color:#fff;width:84px;height:84px;grid-area:jump}#bDown{grid-area:down}#bUse{grid-area:use}#pad #bLight{grid-area:light;width:56px;height:56px;font-size:13px}#pad #bFire{grid-area:fire;width:84px;height:84px;background:#e8364a;color:#fff}#pad #bFire.off{visibility:hidden}
 #bUse,#bDown{visibility:hidden}
-#bUse.on,#bDown.on{visibility:visible}
+#bUse.on,#bDown.on{visibility:visible}#pad #bDown{font-size:14px}#pad #bDown.low{background:#11141b;color:#fff;border:2px solid #ffb020}
 #lhint{left:calc(16px + var(--sl));bottom:calc(24px + var(--sb));color:rgba(255,255,255,.75);font-size:13px;display:none;max-width:40vw}
 .touch #lhint{display:block}
 #menu,#start{position:fixed;inset:0;z-index:4}
@@ -388,7 +388,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div id="lock" class="hud" hidden aria-hidden="true"><b></b></div>
 <div id="prompt" class="hud"></div>
 <div id="toast" class="hud" role="status"></div>
-<div id="keys" class="hud">WASD move · mouse look · click fire · right click aim · Space jump / up · Shift run / down · E use · F light · M navigate · Q wave · E push a friend · 1–0 weapons</div>
+<div id="keys" class="hud">WASD move · mouse look · click fire · right click aim · Space jump / up · Shift run / down · C crouch · E use · F light · M navigate · Q wave · E push a friend · 1–0 weapons</div>
 <div id="lhint" class="hud">Left thumb moves · right thumb looks</div>
 <div id="hotbar" class="hud" aria-label="Weapons"></div>
 <div id="chatLog" class="hud" aria-live="polite"></div>
@@ -443,7 +443,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <details id="sDecWrap" open><summary class="lbl">Things in the cabin</summary><div class="seg" id="sDecor"></div></details></div></div>
 
 <div id="start"><div class="card">
-<h1>Astronaut<span class="ver">v19</span></h1>
+<h1>Astronaut<span class="ver">v20</span></h1>
 <button id="y27" hidden><b id="y27T"></b><small>Double daily gifts, fireworks and hidden gift boxes</small></button>
 <p id="intro">Four galaxies. 32 worlds. One ship. Follow the signal, hold the line, or just explore.</p>
 <label class="cs">Call sign <input id="cs" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Astronaut"></label>
@@ -452,7 +452,7 @@ html:not(.touch).veh #radio{top:calc(112px + var(--st))}
 <div class="mp"><button id="host" disabled>Host a game</button><span class="jn"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Game code from a friend" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled><button id="joinB" disabled>Join</button></span></div>
 <div class="opts"><button id="carB"><b id="carN">Cadet</b><span id="carC">0 cr</span><span>Career</span></button><button id="giftB">Gifts<b id="giftN" hidden></b></button><button id="alienB" aria-pressed="false">Aliens: Off</button><button id="galM">Gallery</button></div>
 <p id="mpMsg" role="status"></p>
-<ul class="how desk"><li>Click to look around and fire</li><li>Hold right click to aim and lock on</li><li>WASD to move</li><li>Space to jump or float up</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
+<ul class="how desk"><li>Click to look around and fire</li><li>Hold right click to aim and lock on</li><li>WASD to move</li><li>Space to jump or float up</li><li>C to crouch</li><li>Hold Space in the air for the jetpack</li><li>E at the console to fly the ship</li><li>E near a friend to push them</li><li>F for your helmet light</li></ul>
 <ul class="how mob"><li>Left thumb: move</li><li>Right thumb: look</li><li>Aim locks on, Fire shoots</li><li>Use at the console to fly the ship</li></ul>
 </div></div>
 <script src="three.min.js"></script>
